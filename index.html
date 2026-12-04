@@ -95,6 +95,9 @@ body.preview #pvbar{display:flex}
 .fiche .meta td{font-size:10px}
 .fiche .meta .k{color:#555;width:1%;white-space:nowrap}
 .fiche .rev{color:#c00;font-weight:700}
+.fiche .ban{margin-top:4px;padding:5px 8px;font:700 13px 'Barlow Semi Condensed',Barlow,sans-serif;letter-spacing:.4px;text-transform:uppercase;text-align:center;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.fiche .ban.hs{background:#c62828}.fiche .ban.av{background:#ef6c00}
+.pill.e-bonne{background:#e5f4e8;color:#16702b;border-color:#bfe2c7}.pill.e-av{background:#fdf0e3;color:#b54708;border-color:#f3d0ad}.pill.e-hs{background:#fde8e8;color:#b42318;border-color:#f5c2c0}
 .fiche .mapbox{border:1px solid #333;border-top:none;padding:4px}
 .fiche .mapbox img{display:block;width:100%;height:auto}
 .fiche .leg{display:flex;gap:10px;flex-wrap:wrap;font-size:9px;padding:3px 2px 0;align-items:center}
@@ -216,13 +219,14 @@ body.preview #pvbar{display:flex}
       <span class="sp" style="flex:1"></span>
       <button id="bCsv" title="Coordonnées des points sélectionnés (PNEZD) pour un levé">Exporter CSV</button>
       <button id="bPrev">Aperçu / impression</button>
+      <button id="bPub" title="Écrit STATIONS_<CONTRAT>.geojson dans le contrat, sans régénérer les PDF">Publier dans la base des stations</button>
       <button id="bPdf" class="pri" title="Un PDF par point, enregistré dans 02_IMPLANTATION\01_STATIONS\FICHES_SIGNALETIQUES\PDF du contrat">Générer les PDF dans le contrat</button>
     </div>
-    <div class="tbl-wrap"><table class="pts"><thead><tr><th></th><th>Matricule</th><th>Type</th><th>Réseau</th><th style="text-align:right">Nord</th><th style="text-align:right">Est</th><th style="text-align:right">Élév.</th><th>Rév.</th><th>Photo</th></tr></thead><tbody id="tb"></tbody></table></div>
+    <div class="tbl-wrap"><table class="pts"><thead><tr><th></th><th>Matricule</th><th>Type</th><th>Réseau</th><th style="text-align:right">Nord</th><th style="text-align:right">Est</th><th style="text-align:right">Élév.</th><th>État</th><th>Rév.</th><th>Photo</th></tr></thead><tbody id="tb"></tbody></table></div>
   </section>
 </div>
 </main>
-<footer class="app">Fiches signalétiques · v0.6 · Arpent-Nord construction · MECATECH Arpentage — fond de carte © contributeurs OpenStreetMap. Les photos et coordonnées ne quittent pas votre appareil (seules les tuiles de carte sont téléchargées).</footer>
+<footer class="app">Fiches signalétiques · v0.7 (2026-12-04) · Arpent-Nord construction · MECATECH Arpentage — fond de carte © contributeurs OpenStreetMap. Les photos et coordonnées ne quittent pas votre appareil (seules les tuiles de carte sont téléchargées).</footer>
 
 <!-- Éditeur d'un point -->
 <aside class="drawer" id="drw">
@@ -255,6 +259,15 @@ body.preview #pvbar{display:flex}
       </div>
       <label class="f">Validation</label><input type="text" id="eVal" placeholder="ex. Validation du 29-04-2026 : écart X,Y 0.013 m">
     </div>
+    <h3>État de la station</h3>
+    <div class="hint" style="margin:2px 0 4px">État physique de la borne, distinct du statut de la fiche (VV / VC / VA).</div>
+    <div class="row3">
+      <div><label class="f">État</label><select id="eEtat"></select></div>
+      <div><label class="f">Date de l'état</label><input type="date" id="eEtatDate"></div>
+      <div><label class="f">Constaté par</label><input type="text" id="eEtatPar" placeholder="ex. RL"></div>
+    </div>
+    <label class="f">Note sur l'état</label><input type="text" id="eEtatNote" placeholder="ex. Piédestal arraché par la pelle, côté nord">
+    <div class="hint" id="eHist" style="margin-top:4px"></div>
     <h3>Coordonnées <span id="eDecInfo" style="font:500 12px Barlow;color:var(--mut);text-transform:none"></span></h3>
     <div class="msg err" id="eVerif"></div>
     <div class="row3">
@@ -333,6 +346,10 @@ function symSVG(t,sz=18){const c=(TYPES[t]||TYPES.autre).col;let g='';
   else if(t=='repere')g=`<polygon points="12,2 22,12 12,22 2,12" fill="${c}" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="12" r="3" fill="#fff"/>`;
   else g=`<circle cx="12" cy="12" r="6" fill="${c}"/>`;
   return `<svg class="sym" viewBox="0 0 24 24" width="${sz}" height="${sz}">${g}</svg>`;}
+/* État physique de la station (distinct du statut VV/VC/VA de la fiche) */
+const ETATS={bonne:'Bonne',endommagee:'Endommagée',detruite:'Détruite',introuvable:'Introuvable',deplacee:'Déplacée',a_verifier:'À vérifier (signalée)'};
+const etatCls=e=>['detruite','introuvable','deplacee'].includes(e)?'hs':['endommagee','a_verifier'].includes(e)?'av':'bonne';
+const APP_VERSION='0.7',APP_DATE='2026-12-04';
 const HAUT_COL='#f28c00';
 function hautSVG(sz=16){return `<svg class="sym" viewBox="0 0 24 24" width="${sz}" height="${sz}"><path d="M12 2 L22.5 20.5 H1.5 Z" fill="${HAUT_COL}" stroke="#7a4200" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 17V9M8.6 12.2 12 8.8l3.4 3.4" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;}
 function hautCanvas(g,x,y,s){g.save();g.translate(x,y);g.scale(s,s);g.lineJoin='round';g.beginPath();g.moveTo(0,-9);g.lineTo(9,7);g.lineTo(-9,7);g.closePath();
@@ -419,7 +436,7 @@ function newPoint(r){
   return {id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),matricule:r.m,numeroNDA:'',type:t,reseau:T.res,statut:'VV',
     revision:'0',date:today(),chainage:chainage(r.m),
     n:parseFloat(r.n),e:parseFloat(r.e),z:r.z===''||r.z==null?'':parseFloat(r.z),dec:Math.max(3,decs(r.n),decs(r.e)),decz:Math.max(3,decs(r.z)),
-    verif:(r.warn||[]).join('; '),fournisseur:'',refFournie:'',codeSource:r.code||'',methodePlani:r.mp||'',methodeAlti:r.ma||'',systemeSource:'',validation:r.valid||'',pointHaut:/toit|haut|roof/i.test(r.d||''),acces:/toit/i.test(r.d||'')?'Toiture':'',prisme:{type:T.prisme[0],constLeica:T.prisme[1],constAbs:T.prisme[2]},refPlani:T.rp,refAlti:T.ra,localisation:'',note:'',description:r.d||'',photos:[],photoMain:0,mapCache:null};
+    verif:(r.warn||[]).join('; '),etat:'bonne',etat_date:'',etat_par:'',etat_note:'',historique_etat:[],fournisseur:'',refFournie:'',codeSource:r.code||'',methodePlani:r.mp||'',methodeAlti:r.ma||'',systemeSource:'',validation:r.valid||'',pointHaut:/toit|haut|roof/i.test(r.d||''),acces:/toit/i.test(r.d||'')?'Toiture':'',prisme:{type:T.prisme[0],constLeica:T.prisme[1],constAbs:T.prisme[2]},refPlani:T.rp,refAlti:T.ra,localisation:'',note:'',description:r.d||'',photos:[],photoMain:0,mapCache:null};
 }
 $('iCls').onchange=()=>{$('iFour').disabled=$('iCls').value!='fourni';};
 $('fPts').onchange=async e=>{const f=e.target.files[0];if(!f)return;
@@ -542,8 +559,9 @@ function renderTable(){
     <td>${symSVG(p.type)} ${(TYPES[p.type]||TYPES.autre).lab}${p.pointHaut?` <span title="Point haut – accès difficile${p.acces?' : '+esc(p.acces):''}">${hautSVG(15)}</span>`:''}</td>
     <td><span class="pill ${(CLASSES[p.reseau]||CLASSES.secondaire).pill}" title="${p.reseau=='fourni'&&p.fournisseur?'Fourni par '+esc(p.fournisseur):''}">${p.reseau=='fourni'?'fourni'+(p.fournisseur?' · '+esc(p.fournisseur):''):p.reseau}</span></td>
     <td style="text-align:right">${fN(p)}</td><td style="text-align:right">${fE(p)}</td><td style="text-align:right">${fZ(p)}</td>
+    <td><span class="pill e-${etatCls(p.etat)}" title="${esc([p.etat_date,p.etat_par,p.etat_note].filter(Boolean).join(' · '))}">${esc((ETATS[p.etat]||'Bonne').replace(' (signalée)',''))}</span></td>
     <td>${esc(p.revision)}</td>
-    <td>${p.photos.length?`<img class="thumb" src="${p.photos[p.photoMain]||p.photos[0]}">`:'<span class="pill warn">aucune</span>'}</td></tr>`).join('')||'<tr><td colspan="9" style="color:var(--mut);padding:14px">Aucun point. Importez un fichier de points (étape 2) ou ouvrez un projet.</td></tr>';
+    <td>${p.photos.length?`<img class="thumb" src="${p.photos[p.photoMain]||p.photos[0]}">`:'<span class="pill warn">aucune</span>'}</td></tr>`).join('')||'<tr><td colspan="10" style="color:var(--mut);padding:14px">Aucun point. Importez un fichier de points (étape 2) ou ouvrez un projet.</td></tr>';
 }
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 $('tb').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const id=tr.dataset.id;
@@ -559,7 +577,7 @@ function drawMap(fit){
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© contributeurs OpenStreetMap'}).addTo(map);layer=L.layerGroup().addTo(map);}
   layer.clearLayers();const b=[];
   for(const p of S.points){if(isNaN(p.n)||isNaN(p.e))continue;const ll=toLL(p.n,p.e);b.push(ll);
-    const mk=L.marker(ll,{icon:L.divIcon({className:'',html:`<span style="position:relative;display:inline-block">${symSVG(p.type,cur&&cur.id==p.id?28:20)}${p.pointHaut?`<span style="position:absolute;left:12px;top:-10px">${hautSVG(14)}</span>`:''}</span>`,iconSize:[20,20],iconAnchor:[10,10]})}).addTo(layer);
+    const mk=L.marker(ll,{icon:L.divIcon({className:'',html:`<span style="position:relative;display:inline-block;${etatCls(p.etat)=='hs'?'opacity:.4;filter:grayscale(1)':''}">${symSVG(p.type,cur&&cur.id==p.id?28:20)}${p.pointHaut?`<span style="position:absolute;left:12px;top:-10px">${hautSVG(14)}</span>`:''}</span>`,iconSize:[20,20],iconAnchor:[10,10]})}).addTo(layer);
     mk.bindTooltip(esc(p.matricule),{permanent:true,direction:'right',offset:[8,0],className:'lbl-pt'});
     mk.on('click',()=>openEditor(p.id));}
   if(fit&&b.length)map.fitBounds(b,{padding:[30,30],maxZoom:19});
@@ -570,13 +588,14 @@ function legendHTML(cls){const used=[...new Set(S.points.map(p=>p.type))];const 
 /* ---------- Éditeur ---------- */
 function showCoords(){if(!cur)return;$('eN').value=fN(cur);$('eE').value=fE(cur);$('eZ').value=fZ(cur);const d=CLASSES[cur.reseau]&&CLASSES[cur.reseau].dec;
   $('eDecInfo').textContent=d!=null?`— arrondi à ${d} décimales (${CLASSES[cur.reseau].lab.toLowerCase()})`:'— tel que reçu';}
-const EF=[['eMat','matricule'],['eNda','numeroNDA'],['eType','type'],['eRes','reseau'],['eFour','fournisseur'],['eFref','refFournie'],['eSys','systemeSource'],['eCode','codeSource'],['eMp','methodePlani'],['eMa','methodeAlti'],['eVal','validation'],['eStat','statut'],['eRev','revision'],['eDate','date'],['eCh','chainage'],['eLoc','localisation'],['eAcc','acces'],['eNote','note'],['eRp','refPlani'],['eRa','refAlti'],['eDesc','description']];
+Object.entries(ETATS).forEach(([k,v])=>$('eEtat').add(new Option(v,k)));
+const EF=[['eMat','matricule'],['eNda','numeroNDA'],['eType','type'],['eRes','reseau'],['eEtatDate','etat_date'],['eEtatPar','etat_par'],['eEtatNote','etat_note'],['eFour','fournisseur'],['eFref','refFournie'],['eSys','systemeSource'],['eCode','codeSource'],['eMp','methodePlani'],['eMa','methodeAlti'],['eVal','validation'],['eStat','statut'],['eRev','revision'],['eDate','date'],['eCh','chainage'],['eLoc','localisation'],['eAcc','acces'],['eNote','note'],['eRp','refPlani'],['eRa','refAlti'],['eDesc','description']];
 Object.entries(TYPES).forEach(([k,v])=>$('eType').add(new Option(v.lab,k)));
 $('eHautIco').innerHTML=hautSVG(16);
 function openEditor(id){cur=S.points.find(p=>p.id==id);if(!cur)return;
   EF.forEach(([i,k])=>$(i).value=cur[k]??'');
   showCoords();$('fourBox').style.display=cur.reseau=='fourni'?'':'none';
-  $('eHaut').checked=!!cur.pointHaut;
+  $('eHaut').checked=!!cur.pointHaut;$('eEtat').value=cur.etat||'bonne';histUI();
   $('ePt').value=cur.prisme.type;$('ePl').value=cur.prisme.constLeica;$('ePa').value=cur.prisme.constAbs;
   $('eTitle').textContent=cur.matricule+(S.contrat.numero?' · '+S.contrat.numero:'');
   $('eVerif').textContent=cur.verif?'À vérifier : '+cur.verif+' (modifier une coordonnée efface l\'avertissement)':'';renderPhotos();$('drw').classList.add('open');renderTable();drawMap();}
@@ -588,6 +607,12 @@ EF.forEach(([i,k])=>$(i).addEventListener('input',()=>{if(!cur)return;cur[k]=$(i
   if(k=='matricule'){cur.mapCache=null;S.points.forEach(p=>p.mapCache=null);drawMap();}
   renderTable();}));
 [['eN','n','dec'],['eE','e','dec'],['eZ','z','decz']].forEach(([i,k,d])=>$(i).addEventListener('change',()=>{const v=$(i).value.replace(',','.');cur[k]=v===''?'':parseFloat(v);cur[d]=Math.max(3,decs(v));cur.verif='';$('eVerif').textContent='';S.points.forEach(p=>p.mapCache=null);dirty=true;renderTable();drawMap();}));
+function histUI(){const h=(cur&&cur.historique_etat)||[];$('eHist').innerHTML=h.length?'<b>Historique :</b> '+h.slice().reverse().map(x=>`${esc(x.date)} — ${esc(ETATS[x.etat]||x.etat)}${x.par?' ('+esc(x.par)+')':''}${x.source=='signalement'?' · signalement':''}`).join(' · '):'';}
+$('eEtat').onchange=()=>{if(!cur)return;const v=$('eEtat').value;if(v==cur.etat)return;cur.etat=v;
+  cur.etat_date=today();cur.etat_par=cur.etat_par||S.contrat.emetteur||'';$('eEtatDate').value=cur.etat_date;$('eEtatPar').value=cur.etat_par;
+  cur.historique_etat.push({date:cur.etat_date,etat:v,par:cur.etat_par,source:'bureau',signalement:''});histUI();
+  if(etatCls(v)=='hs')showMsg('err',`${cur.matricule} : état « ${ETATS[v]} ». Pensez à augmenter la révision et à régénérer la fiche.`);
+  S.points.forEach(p=>p.mapCache=null);dirty=true;renderTable();drawMap();};
 $('eHaut').onchange=()=>{if(!cur)return;cur.pointHaut=$('eHaut').checked;S.points.forEach(p=>p.mapCache=null);dirty=true;renderTable();drawMap();};
 [['ePt','type'],['ePl','constLeica'],['ePa','constAbs']].forEach(([i,k])=>$(i).addEventListener('input',()=>{cur.prisme[k]=$(i).value;dirty=true;}));
 $('eClose').onclick=()=>{$('drw').classList.remove('open');cur=null;renderTable();drawMap();};
@@ -617,7 +642,7 @@ async function staticMap(p,W=1400,H=600){
   if(fails&&fails==jobs.length){g.fillStyle='#888';g.font='22px Barlow, Arial';g.textAlign='center';g.fillText('Fond de carte indisponible (hors ligne)',W/2,40);g.textAlign='left';}
   const pts=S.points.filter(q=>!isNaN(q.n)).map(q=>{const [la,lo]=toLL(q.n,q.e);const [x,y]=px(la,lo);return {q,x:x-x0,y:y-y0,tg:q.id==p.id};}).filter(o=>o.x>-20&&o.x<W+20&&o.y>-20&&o.y<H+20);
   pts.sort((a,b)=>a.tg-b.tg);
-  for(const o of pts){const sc=o.tg?1.6:1;symCanvas(g,o.q.type,o.x,o.y,sc);if(o.q.pointHaut)hautCanvas(g,o.x+15*sc,o.y-15*sc,sc);}
+  for(const o of pts){const sc=o.tg?1.6:1;g.globalAlpha=etatCls(o.q.etat)=='hs'?.45:1;symCanvas(g,o.q.type,o.x,o.y,sc);g.globalAlpha=1;if(o.q.pointHaut)hautCanvas(g,o.x+15*sc,o.y-15*sc,sc);}
   const t=pts.find(o=>o.tg);g.strokeStyle='#d62020';g.lineWidth=3;g.beginPath();g.arc(t.x,t.y,30,0,7);g.stroke();
   const boxes=pts.map(o=>({x:o.x-14,y:o.y-14,w:28,h:28}));const ov=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
   for(const o of [...pts].sort((a,b)=>b.tg-a.tg)){const fs=o.tg?32:22;g.font=`${o.tg?'700 ':'600 '}${fs}px Barlow, Arial`;const w=g.measureText(o.q.matricule).width,h=fs;const d=o.tg?36:16;
@@ -647,6 +672,7 @@ function ficheHTML(p,map,i,tot){
     <td class="t" rowspan="2"><b>${sec?'Emplacement du point':'Emplacement final du monument'}</b><span>${sous}</span></td>
     <td class="num"><small>${sec?'N° de point':'N° de monument'}</small><b>${esc(p.matricule)}</b></td></tr>
     <tr><td class="num" style="font-size:9.5px">${p.numeroNDA?'N° NDA : '+esc(p.numeroNDA):'&nbsp;'}</td></tr></table>
+  ${etatCls(p.etat)=='hs'?`<div class="ban hs">Station ${esc((ETATS[p.etat]||'').toLowerCase())} — ne plus utiliser${p.etat_date?' · constaté le '+esc(p.etat_date):''}</div>`:etatCls(p.etat)=='av'?`<div class="ban av">Station ${esc((ETATS[p.etat]||'').toLowerCase())} — vérifier avant usage</div>`:''}
   <table class="meta"><tr><td class="k">Contrat</td><td>${esc(C.numero)}</td><td class="k">Client</td><td>${esc(C.client)}</td><td class="k">Segment</td><td>${esc(C.segment)}</td>
     <td class="rev">Révision ${esc(p.revision)}</td><td class="k">Date</td><td>${esc(p.date)}</td></tr></table>
   <div class="mapbox">${map?`<img src="${map}">`:'<div style="height:200px"></div>'}
@@ -656,7 +682,7 @@ function ficheHTML(p,map,i,tot){
     <tr class="sec"><td colspan="2">Système de référence</td></tr>
     ${kv('Données planimétriques',C.plani)}${kv('Facteur d\'échelle combiné',C.facteur)}${kv('Données altimétriques',C.alti)}${kv('Géoïde',C.geoide)}
     <tr class="sec"><td colspan="2">${sec?'Point':'Monument'}</td></tr>
-    ${kv(sec?'Type de point':'Type de monument',T.lab)}${kv('Accès',p.pointHaut?'Point haut'+(p.acces?' — '+p.acces:' — accès difficile'):(p.acces||'Au sol'))}${kv('Localisation',p.localisation)}${four&&!p.chainage?'':kv('Chaînage',p.chainage)}
+    ${kv(sec?'Type de point':'Type de monument',T.lab)}${kv('État de la station',(ETATS[p.etat]||'Bonne')+(p.etat!='bonne'&&p.etat_date?' — '+p.etat_date+(p.etat_par?' ('+p.etat_par+')':''):''))}${p.etat_note?kvl('Note sur l\'état',p.etat_note):''}${kv('Accès',p.pointHaut?'Point haut'+(p.acces?' — '+p.acces:' — accès difficile'):(p.acces||'Au sol'))}${kv('Localisation',p.localisation)}${four&&!p.chainage?'':kv('Chaînage',p.chainage)}
     ${(p.prisme.type||p.prisme.constLeica||p.prisme.constAbs||!four)?`<tr class="sec"><td colspan="2">Prisme</td></tr>`+kv('Type',p.prisme.type)+kv('Constante (Leica)',p.prisme.constLeica)+kv('Constante (absolue)',p.prisme.constAbs):''}
 
     <tr class="sec"><td colspan="2">Coordonnées</td></tr>
@@ -690,7 +716,7 @@ const DEF_CONTRAT=JSON.parse(JSON.stringify(S.contrat));
 function projJSON(){const o=JSON.parse(JSON.stringify(S,(k,v)=>k=='mapCache'?undefined:v));o.enregistre=new Date().toISOString();return new Blob([JSON.stringify(o)],{type:'application/json'});}
 const jsonName=num=>`FICHES_${(num||'CONTRAT').toUpperCase().replace(/[^A-Z0-9-]/g,'_')}_RESEAU.json`;
 function loadProject(o){if(!o.points||!o.contrat)throw new Error('Ce fichier n\'est pas un projet de fiches.');
-  S={schema:o.schema||S.schema,contrat:Object.assign({},DEF_CONTRAT,o.contrat),points:o.points};S.points.forEach(p=>{p.mapCache=null;if(p.prisme&&p.prisme.type=='Bille-prisme')p.prisme.type='Ball prism';if(p.refPlani=='Centre de la bille')p.refPlani='Centre du prisme';if(p.refAlti=='Centre de la bille')p.refAlti='Centre du prisme';if(p.pointHaut===undefined){p.pointHaut=/toit|haut|roof/i.test(p.description||'');p.acces=p.acces||(/toit/i.test(p.description||'')?'Toiture':'');}});
+  S={schema:o.schema||S.schema,contrat:Object.assign({},DEF_CONTRAT,o.contrat),points:o.points};S.points.forEach(p=>{p.mapCache=null;if(!p.etat){p.etat='bonne';p.etat_date=p.etat_date||'';p.etat_par=p.etat_par||'';p.etat_note=p.etat_note||'';}if(!Array.isArray(p.historique_etat))p.historique_etat=[];if(p.prisme&&p.prisme.type=='Bille-prisme')p.prisme.type='Ball prism';if(p.refPlani=='Centre de la bille')p.refPlani='Centre du prisme';if(p.refAlti=='Centre de la bille')p.refAlti='Centre du prisme';if(p.pointHaut===undefined){p.pointHaut=/toit|haut|roof/i.test(p.description||'');p.acces=p.acces||(/toit/i.test(p.description||'')?'Toiture':'');}});
   sel.clear();S.points.forEach(p=>sel.add(p.id));cur=null;$('drw').classList.remove('open');contratToUI();renderTable();drawMap(true);dirty=false;}
 $('bOpen').onclick=()=>$('fOpen').click();
 $('fOpen').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{loadProject(JSON.parse(await f.text()));}catch(err){alertMsg(err.message);}e.target.value='';};
@@ -731,10 +757,43 @@ $('bDir').onclick=async()=>{
     else{loadProject({contrat:Object.assign({},DEF_CONTRAT,{numero:num}),points:[]});showMsg('ok',`Nouveau projet de fiches pour ${num}. Importez les points (étape 2).`);} }
   S.contrat.numero=num;contratToUI();updDir();};
 function showMsg(c,t){$('mPts').className='msg '+c;$('mPts').textContent=t;}
+/* ---------- Base des stations : STATIONS_<CONTRAT>.geojson (schéma AN-STATIONS-INDEX/1) ---------- */
+const QC={lat:[44,63],lon:[-80,-56]};
+const r7=v=>Math.round(v*1e7)/1e7;
+async function buildIndex(num){
+  let pd=null;try{pd=await FDIR.getDirectoryHandle('PDF');}catch(e){}
+  const feats=[],horsQc=[],sansPdf=[];let nonVV=0;
+  for(const p of S.points){
+    if((p.statut||'VV')!='VV'){nonVV++;continue;}
+    if(isNaN(p.n)||isNaN(p.e)){horsQc.push(p.matricule);continue;}
+    const [lat,lon]=toLL(p.n,p.e);
+    if(!(lat>=QC.lat[0]&&lat<=QC.lat[1]&&lon>=QC.lon[0]&&lon<=QC.lon[1])){horsQc.push(p.matricule);continue;}
+    const pn=pdfName(num,p);let fiche='';
+    if(pd&&await exists(pd,pn))fiche=`02_IMPLANTATION/01_STATIONS/FICHES_SIGNALETIQUES/PDF/${pn}`;else sansPdf.push(p.matricule);
+    feats.push({type:'Feature',id:p.id,geometry:{type:'Point',coordinates:[r7(lon),r7(lat)]},properties:{
+      id:p.id,matricule:p.matricule,numeroNDA:p.numeroNDA||'',type:p.type,type_lib:(TYPES[p.type]||TYPES.autre).lab,reseau:p.reseau,statut:p.statut||'VV',
+      etat:p.etat||'bonne',etat_date:p.etat_date||'',etat_par:p.etat_par||'',etat_note:p.etat_note||'',
+      revision:p.revision,date:p.date,description:p.description||'',localisation:p.localisation||'',acces:p.acces||'',pointHaut:!!p.pointHaut,
+      fournisseur:p.fournisseur||'',codeSource:p.codeSource||'',systemeSource:p.systemeSource||'',
+      n:p.n,e:p.e,z:p.z,proj:S.contrat.proj||'MTM8',fiche}});}
+  const xs=feats.map(f=>f.geometry.coordinates[0]),ys=feats.map(f=>f.geometry.coordinates[1]);
+  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  const fc={type:'FeatureCollection',schema:'AN-STATIONS-INDEX/1',contrat:num,nom_dossier:DIR.name,entite:num.slice(0,2),client:S.contrat.client||'',site:S.contrat.site||'',
+    maj:new Date().toISOString(),version_app:APP_VERSION,nb_stations:feats.length,
+    centroide:feats.length?[r7(avg(xs)),r7(avg(ys))]:null,bbox:feats.length?[r7(Math.min(...xs)),r7(Math.min(...ys)),r7(Math.max(...xs)),r7(Math.max(...ys))]:null,features:feats};
+  return {fc,horsQc,sansPdf,nonVV};}
+const indexName=num=>`STATIONS_${num}.geojson`;
+async function publishIndex(num,ask=true){const r=await buildIndex(num);
+  if(!r.fc.nb_stations&&r.horsQc.length){alertMsg(`Aucune station dans le Québec avec la projection ${PROJ[S.contrat.proj||'MTM8'].lab} : la base des stations n'a pas été modifiée.\nVérifiez la projection du contrat.`);r.nonEcrit=true;return r;}
+  if(ask&&r.horsQc.length&&!window.confirm(`${r.horsQc.length} point(s) tombent hors du Québec (projection probablement mauvaise) et ne seront pas publiés :\n${r.horsQc.join(', ')}\n\nPublier quand même les ${r.fc.nb_stations} autres ?`)){r.nonEcrit=true;return r;}
+  await writeFile(FDIR,indexName(num),new Blob([JSON.stringify(r.fc,null,1)],{type:'application/geo+json'}));
+  return r;}
+function indexMsg(num,r){if(r.nonEcrit)return `base des stations non modifiée (${r.horsQc.length} point(s) hors Québec)`;return `${r.fc.nb_stations} station(s) publiée(s) pour ${num}`+(r.horsQc.length?` · ${r.horsQc.length} hors Québec non publiée(s)`:'')+(r.nonVV?` · ${r.nonVV} fiche(s) VC/VA exclue(s)`:'')+(r.sansPdf.length?` · sans PDF : ${r.sansPdf.join(', ')}`:'');}
+let lastIndex=null;
 async function saveProject(){
   if(FDIR){const num=DIR.name.match(/^((AN|MA)-\d{2}-\d{3,4})/i)[1].toUpperCase();
     if((S.contrat.numero||'').toUpperCase()!=num&&!window.confirm(`Le n° de contrat saisi (${S.contrat.numero}) diffère du dossier ouvert (${num}). Enregistrer dans ${num} quand même ?`))return false;
-    await writeFile(FDIR,jsonName(num),projJSON());dirty=false;return `${DIR.name}\\${FOLDER_TXT}\\${jsonName(num)}`;}
+    await writeFile(FDIR,jsonName(num),projJSON());dirty=false;lastIndex=await publishIndex(num);return `${DIR.name}\\${FOLDER_TXT}\\${jsonName(num)} · `+indexMsg(num,lastIndex);}
   download(projJSON(),jsonName(S.contrat.numero));dirty=false;return 'Téléchargements';}
 $('bSave').onclick=async()=>{try{const w=await saveProject();if(w)showMsg('ok',`Projet enregistré : ${w}`);}catch(e){alertMsg('Enregistrement impossible : '+e.message);}};
 
@@ -757,6 +816,11 @@ async function fichePDF(p){
     pdf.setProperties({title:`Fiche signalétique ${p.matricule} – ${S.contrat.numero}`,subject:(CLASSES[p.reseau]||CLASSES.secondaire).lab,creator:'Boîte à outils Arpent-Nord – Fiches signalétiques',author:S.contrat.emetteur||''});
     return pdf.output('blob');}
   finally{host.remove();}}
+$('bPub').onclick=async()=>{
+  if(!FDIR)return alertMsg('Ouvrez d\'abord le dossier du contrat (bouton « Ouvrir le dossier du contrat » en haut).');
+  const num=DIR.name.match(/^((AN|MA)-\d{2}-\d{3,4})/i)[1].toUpperCase();
+  try{busy(true,'Publication…');const r=await publishIndex(num);busy(false);showMsg(r.horsQc.length||r.nonEcrit?'err':'ok',indexMsg(num,r)+(r.nonEcrit?'':` → ${FOLDER_TXT}\\${indexName(num)}`));}
+  catch(e){busy(false);alertMsg('Publication impossible : '+e.message);}};
 $('bPdf').onclick=async()=>{
   if(!FDIR)return alertMsg('Ouvrez d\'abord le dossier du contrat (bouton « Ouvrir le dossier du contrat » en haut) : les PDF y seront enregistrés dans '+FOLDER_TXT+'\\PDF.');
   const L=S.points.filter(p=>sel.has(p.id));if(!L.length)return alertMsg('Aucun point sélectionné.');
@@ -769,7 +833,7 @@ $('bPdf').onclick=async()=>{
     const fails=[];let nOk=0;
     for(const [i,p] of L.entries()){busyTxt(`PDF ${i+1} / ${L.length} — ${p.matricule}…`);try{await writeFile(pd,pdfName(num,p),await fichePDF(p));nOk++;}catch(e){fails.push(`${pdfName(num,p)} : ${e.message}`);}}
     busyTxt('Enregistrement du projet…');const w=await saveProject();
-    showMsg(fails.length?'err':'ok',`${nOk} PDF enregistré(s) dans ${DIR.name}\\${FOLDER_TXT}\\PDF`+(w?' et projet enregistré.':'.')+(fails.length?` ${fails.length} non enregistré(s) : `+fails.join(' | '):''));
+    showMsg(fails.length?'err':'ok',`${nOk} PDF enregistré(s) dans ${DIR.name}\\${FOLDER_TXT}\\PDF`+(w?' et projet enregistré · '+(lastIndex?indexMsg(num,lastIndex):'')+'.':'.')+(fails.length?` ${fails.length} non enregistré(s) : `+fails.join(' | '):''));
     if(fails.length)alertMsg(`${fails.length} fiche(s) n'ont pas pu être enregistrées :\n`+fails.join('\n'));
   }catch(e){alertMsg('Génération interrompue : '+e.message);}
   finally{busy(false);}};
