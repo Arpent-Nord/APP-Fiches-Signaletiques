@@ -185,12 +185,15 @@ body.preview #pvbar{display:flex}
 
   <section class="card">
     <h2>2 · Importer les points et les photos</h2>
-    <div class="hint">Fichier de points : CSV Emlid (Name, Code, Easting, Northing, Elevation), PNEZD ou PENZD (virgule ou point décimal). Le type est déduit de la description. Les billes de nivellement sont ignorées. Précision : réseau primaire 4 décimales, secondaire arrondi à 3, points fournis tels que reçus.</div>
+    <div class="hint">Fichier de points : CSV Emlid (Name, Code, Easting, Northing, Elevation), PNEZD ou PENZD (virgule ou point décimal), tableau de stations en PDF (ex. MTQ : espaces comme séparateurs de milliers, système, F.C. et validation lus automatiquement). Le type est déduit de la description. Les billes de nivellement sont ignorées. Précision : réseau primaire 4 décimales, secondaire arrondi à 3, points fournis tels que reçus.</div>
     <div class="row2">
       <div><label class="f">Classer les points importés</label><select id="iCls"><option value="auto">Selon le type (primaire / secondaire)</option><option value="fourni">Points fournis au contrat</option></select></div>
       <div><label class="f">Fourni par</label><input type="text" id="iFour" placeholder="ex. MTQ" disabled></div>
     </div>
-    <input type="file" id="fPts" accept=".csv,.txt,.pnezd,.xyz" style="font-size:13px;margin-top:8px">
+    <input type="file" id="fPts" accept=".csv,.txt,.pnezd,.xyz,.pdf" style="font-size:13px;margin-top:8px">
+    <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;color:var(--sar);font-weight:600">… ou coller une liste (copiée d'un PDF, d'Excel ou d'un courriel)</summary>
+      <textarea id="tPaste" placeholder="NO POINT  NORD  EST  ÉLÉV.  CODE…" style="min-height:110px;font:12px ui-monospace,Consolas,monospace;margin-top:6px"></textarea>
+      <button class="sm" id="bPaste" style="margin-top:6px">Importer la liste collée</button></details>
     <div class="msg" id="mPts"></div>
     <label class="f" style="margin-top:12px">Photos (plusieurs, HEIC accepté) — nommées par matricule, ex. ST200.HEIC</label>
     <input type="file" id="fPh" accept="image/*,.heic,.HEIC" multiple style="font-size:13px">
@@ -219,7 +222,7 @@ body.preview #pvbar{display:flex}
   </section>
 </div>
 </main>
-<footer class="app">Fiches signalétiques · v0.5 · Arpent-Nord construction · MECATECH Arpentage — fond de carte © contributeurs OpenStreetMap. Les photos et coordonnées ne quittent pas votre appareil (seules les tuiles de carte sont téléchargées).</footer>
+<footer class="app">Fiches signalétiques · v0.6 · Arpent-Nord construction · MECATECH Arpentage — fond de carte © contributeurs OpenStreetMap. Les photos et coordonnées ne quittent pas votre appareil (seules les tuiles de carte sont téléchargées).</footer>
 
 <!-- Éditeur d'un point -->
 <aside class="drawer" id="drw">
@@ -244,6 +247,13 @@ body.preview #pvbar{display:flex}
         <div><label class="f">Fourni par</label><input type="text" id="eFour" placeholder="ex. MTQ, Ville, client"></div>
         <div><label class="f">Référence (n° de repère, document, date)</label><input type="text" id="eFref" placeholder="ex. Repère 02FA123, plan…"></div>
       </div>
+      <label class="f">Système de la source</label><input type="text" id="eSys" placeholder="ex. SCOPQ MTM zone 7 · NAD83 (SCRS) · CGVD28 · F.C. 0.9998975">
+      <div class="row3">
+        <div><label class="f">Code (source)</label><input type="text" id="eCode" placeholder="ex. RCS"></div>
+        <div><label class="f">Méthode plani.</label><input type="text" id="eMp" placeholder="ex. GPS-RTK"></div>
+        <div><label class="f">Méthode alti.</label><input type="text" id="eMa" placeholder="ex. NIV"></div>
+      </div>
+      <label class="f">Validation</label><input type="text" id="eVal" placeholder="ex. Validation du 29-04-2026 : écart X,Y 0.013 m">
     </div>
     <h3>Coordonnées <span id="eDecInfo" style="font:500 12px Barlow;color:var(--mut);text-transform:none"></span></h3>
     <div class="msg err" id="eVerif"></div>
@@ -297,6 +307,7 @@ const TYPES={
   bille:{lab:'Ball prism',res:'secondaire',col:'#c2185b',prisme:['Ball prism','',''],rp:'Centre du prisme',ra:'Centre du prisme'},
   cible:{lab:'Cible',res:'secondaire',col:'#169c2e',prisme:['Cible','N/A','N/A'],rp:'Centre de la cible',ra:'Centre de la cible'},
   mini:{lab:'Mini-prisme',res:'secondaire',col:'#0a93b5',prisme:['Mini-prisme','',''],rp:'Centre du prisme',ra:'Centre du prisme'},
+  repere:{lab:'Repère / borne',res:'fourni',col:'#37474f',prisme:['','',''],rp:'',ra:''},
   autre:{lab:'Autre',res:'secondaire',col:'#555',prisme:['','',''],rp:'',ra:''}
 };
 function guessType(s){s=(s||'').toLowerCase();
@@ -308,6 +319,7 @@ function guessType(s){s=(s||'').toLowerCase();
   if(/mini/.test(s))return 'mini';
   if(/circul/.test(s))return 'circulaire';
   if(/cible|target/.test(s))return 'cible';
+  if(/\b(rcs|ral|rgi|rn|repere|repère|borne|geod)/.test(s))return 'repere';
   return 'autre';}
 /* Symboles (SVG pour l'écran et la légende; canvas pour la carte de la fiche) */
 function symSVG(t,sz=18){const c=(TYPES[t]||TYPES.autre).col;let g='';
@@ -318,6 +330,7 @@ function symSVG(t,sz=18){const c=(TYPES[t]||TYPES.autre).col;let g='';
   else if(t=='bille')g=`<circle cx="12" cy="12" r="7.5" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;
   else if(t=='cible')g=`<path d="M3 12H21M12 3V21" stroke="${c}" stroke-width="3.2"/>`;
   else if(t=='mini'){let p=[];for(let i=0;i<10;i++){const r=i%2?4.5:10.5,a=-Math.PI/2+i*Math.PI/5;p.push((12+r*Math.cos(a)).toFixed(1)+','+(12+r*Math.sin(a)).toFixed(1));}g=`<polygon points="${p.join(' ')}" fill="${c}" stroke="#064b5c" stroke-width="1"/>`;}
+  else if(t=='repere')g=`<polygon points="12,2 22,12 12,22 2,12" fill="${c}" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="12" r="3" fill="#fff"/>`;
   else g=`<circle cx="12" cy="12" r="6" fill="${c}"/>`;
   return `<svg class="sym" viewBox="0 0 24 24" width="${sz}" height="${sz}">${g}</svg>`;}
 const HAUT_COL='#f28c00';
@@ -334,6 +347,7 @@ function symCanvas(g,t,x,y,s){const c=(TYPES[t]||TYPES.autre).col;g.save();g.tra
   else if(t=='bille'){g.beginPath();g.arc(0,0,8,0,7);halo(5);g.fillStyle=c;g.fill();}
   else if(t=='cible'){g.beginPath();g.moveTo(-10,0);g.lineTo(10,0);g.moveTo(0,-10);g.lineTo(0,10);halo(7);g.strokeStyle=c;g.lineWidth=3.5;g.stroke();}
   else if(t=='mini'){g.beginPath();for(let i=0;i<10;i++){const r=i%2?5.5:13,a=-Math.PI/2+i*Math.PI/5;g.lineTo(r*Math.cos(a),r*Math.sin(a));}g.closePath();halo(4);g.fillStyle=c;g.fill();g.lineWidth=1.3;g.strokeStyle='#064b5c';g.stroke();}
+  else if(t=='repere'){g.beginPath();g.moveTo(0,-11);g.lineTo(11,0);g.lineTo(0,11);g.lineTo(-11,0);g.closePath();halo(5);g.fillStyle=c;g.fill();g.beginPath();g.arc(0,0,3.2,0,7);g.fillStyle='#fff';g.fill();}
   else{g.beginPath();g.arc(0,0,6,0,7);halo(4);g.fillStyle=c;g.fill();}
   g.restore();}
 
@@ -405,25 +419,94 @@ function newPoint(r){
   return {id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),matricule:r.m,numeroNDA:'',type:t,reseau:T.res,statut:'VV',
     revision:'0',date:today(),chainage:chainage(r.m),
     n:parseFloat(r.n),e:parseFloat(r.e),z:r.z===''||r.z==null?'':parseFloat(r.z),dec:Math.max(3,decs(r.n),decs(r.e)),decz:Math.max(3,decs(r.z)),
-    verif:(r.warn||[]).join('; '),fournisseur:'',refFournie:'',pointHaut:/toit|haut|roof/i.test(r.d||''),acces:/toit/i.test(r.d||'')?'Toiture':'',prisme:{type:T.prisme[0],constLeica:T.prisme[1],constAbs:T.prisme[2]},refPlani:T.rp,refAlti:T.ra,localisation:'',note:'',description:r.d||'',photos:[],photoMain:0,mapCache:null};
+    verif:(r.warn||[]).join('; '),fournisseur:'',refFournie:'',codeSource:r.code||'',methodePlani:r.mp||'',methodeAlti:r.ma||'',systemeSource:'',validation:r.valid||'',pointHaut:/toit|haut|roof/i.test(r.d||''),acces:/toit/i.test(r.d||'')?'Toiture':'',prisme:{type:T.prisme[0],constLeica:T.prisme[1],constAbs:T.prisme[2]},refPlani:T.rp,refAlti:T.ra,localisation:'',note:'',description:r.d||'',photos:[],photoMain:0,mapCache:null};
 }
 $('iCls').onchange=()=>{$('iFour').disabled=$('iCls').value!='fourni';};
 $('fPts').onchange=async e=>{const f=e.target.files[0];if(!f)return;
-  const txt=await f.text();const {pts,skipped,bad}=parsePoints(txt);
+  try{let lines,txt;
+    if(/\.pdf$/i.test(f.name)||f.type=='application/pdf'){busy(true,'Lecture du PDF…');lines=await pdfLines(f);busy(false);txt=lines.join('\n');}
+    else txt=await f.text();
+    importText(txt,f.name);}catch(err){busy(false);alertMsg('Lecture impossible : '+err.message);}
+  e.target.value='';};
+$('bPaste').onclick=()=>{const t=$('tPaste').value;if(!t.trim())return alertMsg('Collez d\'abord une liste de points.');importText(t,'Liste collée');};
+
+/* Lecture du texte d'un PDF (pdf.js, chargé à la demande) : lignes reconstruites selon la position des mots */
+let pdfjsP=null;
+function loadPdfjs(){if(window.pdfjsLib)return Promise.resolve();return pdfjsP||(pdfjsP=new Promise((res,rej)=>{const sc=document.createElement('script');
+  sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  sc.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';res();};
+  sc.onerror=()=>{pdfjsP=null;rej(new Error('Lecteur PDF indisponible (connexion requise)'));};document.head.appendChild(sc);}));}
+async function pdfLines(f){await loadPdfjs();const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;const out=[];
+  for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n);const vp=pg.getViewport({scale:1});const tc=await pg.getTextContent();const rows=[];
+    for(const it of tc.items){if(!it.str||!it.str.trim())continue;
+      // coordonnées « écran » (tient compte de la rotation de la page) : y vers le bas
+      const t=pdfjsLib.Util.transform(vp.transform,it.transform);const x=t[4],y=-t[5];
+      let r=rows.find(r=>Math.abs(r.y-y)<2.5);if(!r){r={y,its:[]};rows.push(r);}r.its.push({x,s:it.str,w:it.width||0});}
+    rows.sort((a,b)=>b.y-a.y);
+    for(const r of rows){r.its.sort((a,b)=>a.x-b.x);let l='',end=null;for(const it of r.its){if(end!=null)l+=(it.x-end>1.5?'  ':'');l+=it.s;end=it.x+it.w;}out.push(l.replace(/\s+$/,''));}}
+  return out;}
+
+/* Tableau de stations (ex. MTQ) : nombres avec espaces de milliers, en-tête du système, F.C., validation, légende */
+const NUMS='(-?\\d{1,3}(?:[ \\u00a0\\u202f]\\d{3})+(?:[.,]\\d+)|-?\\d+[.,]\\d+)';
+const ROW=new RegExp(`^\\s*(\\S+)\\s+${NUMS}\\s+${NUMS}\\s+${NUMS}(?:\\s+(.*))?$`);
+const num=s=>s.replace(/[   ]/g,'').replace(',','.');
+function parseStationTable(txt){
+  const L=txt.replace(/\r/g,'').split('\n');const meta={};const pts=[];const legend={};let last=null;
+  const g=(re)=>{for(const l of L){const m=re.exec(l);if(m)return m[1].trim();}return '';};
+  meta.systeme=g(/SYST[ÈE]ME DE COORDONN[ÉE]ES\s*:\s*(.+)/i);meta.datum=g(/GRILLE DE DATUM\s*:\s*(.+)/i)||g(/DATUM\s*:\s*(.+)/i);
+  meta.alti=g(/R[ÉE]F[ÉE]RENTIEL ALTIM[ÉE]TRIQUE\s*:\s*(.+)/i);meta.fc=g(/F\.?\s?C\.?\s*:\s*([\d.,]+)/i);
+  meta.valide=g(/valid[ée]es?\s*l?e?\s*(\d{1,2}[-\/.]\d{1,2}[-\/.]\d{2,4})/i);
+  const zm=/MTM\D{0,6}ZONE\s*(\d+)/i.exec(meta.systeme)||/MTM\D{0,6}(\d+)/i.exec(meta.systeme);meta.proj=zm?'MTM'+zm[1]:'';
+  const um=/UTM\D{0,6}(\d+)/i.exec(meta.systeme);if(!meta.proj&&um)meta.proj='UTM'+um[1];
+  const head=L.map(l=>l.trim()).filter(Boolean);meta.projet=head[0]&&!ROW.test(head[0])&&!/:/.test(head[0])?head[0]:'';meta.projet2=head[1]&&!/:/.test(head[1])&&!ROW.test(head[1])?head[1]:'';
+  for(const [li,l] of L.entries()){
+    const lg=/^\s*(NIV|TOPO|PUB|GPS-RTK|GPS-STAT|R[ÉE]SEC|PPP)\s{2,}(.+)$/.exec(l);if(lg){legend[lg[1]]=lg[2].trim();continue;}
+    const m=ROW.exec(l);if(!m)continue;
+    if(/^valid/i.test(m[1])){if(last){last.valid={n:num(m[2]),e:num(m[3]),z:num(m[4])};}continue;}
+    if(/^(no|n°|point)$/i.test(m[1]))continue;
+    let rest=(m[5]||'').trim().split(/\s+/).filter(Boolean);
+    if(rest[0]&&/^[ée]cart/i.test(rest[0])){rest=[];const nx=/^([A-Z]{2,5})(\s|$)/.exec((L[li+1]||'').trim())||/\b([A-Z]{3})\b\s*\(/.exec(L[li+1]||'');if(nx)rest=[nx[1]];}
+    const r={m:m[1],n:num(m[2]),e:num(m[3]),z:num(m[4]),code:rest[0]||'',mp:rest[1]||'',ma:rest[2]||'',d:rest.join(' '),warn:[]};pts.push(r);last=r;}
+  // écarts de validation (ex. « (0.013) (0.005) »)
+  const ec=/\((\d+[.,]\d+)\)\s+\((\d+[.,]\d+)\)/.exec(txt);
+  for(const r of pts)if(r.valid){r.valid=`Validation${meta.valide?' du '+meta.valide:''} : N ${r.valid.n}, E ${r.valid.e}, Z ${r.valid.z}`+(ec?` — écart X,Y ${ec[1].replace(',','.')} m, écart Z ${ec[2].replace(',','.')} m`:'');}
+  meta.legend=legend;return pts.length?{pts,meta}:null;}
+
+function importText(txt,srcName){
+  let pts,skipped=0,bad=[],meta=null;
+  const st=(/NO\.?\s*POINT/i.test(txt)||/\d{1,3}[  ]\d{3}[  ]\d{3}[.,]\d/.test(txt))?parseStationTable(txt):null;
+  if(st){pts=st.pts;meta=st.meta;}else{const r=parsePoints(txt);pts=r.pts;skipped=r.skipped;bad=r.bad;}
+  if(!pts.length)return showMsg('err',`${srcName} : aucun point reconnu.`);
+  let asF=$('iCls').value=='fourni',four=$('iFour').value.trim();
+  let sysTxt='';
+  if(meta){
+    sysTxt=[meta.systeme,meta.datum,meta.alti,meta.fc?'F.C. '+meta.fc:''].filter(Boolean).join(' · ');
+    const q=`Tableau de stations détecté${meta.projet?' — '+meta.projet:''}\n${pts.length} point(s)\nSystème : ${sysTxt||'non indiqué'}${meta.valide?'\nValidé le '+meta.valide:''}\n\nClasser ces points comme « points fournis au contrat » ?`;
+    if(!asF&&window.confirm(q)){asF=true;}
+    if(asF&&!four){four=window.prompt('Fourni par (organisme) :','MTQ')||'';$('iFour').value=four;}
+    const C=S.contrat;const vide=!C.plani&&!C.alti&&!C.facteur;
+    if(vide&&sysTxt&&window.confirm(`Le système du contrat est vide.\nUtiliser le système du tableau comme système de référence du contrat ?\n\n${sysTxt}`)){
+      C.plani=[meta.systeme,meta.datum].filter(Boolean).join(' · ');C.alti=meta.alti||'';C.facteur=(meta.fc||'').replace('.',',');if(meta.proj&&PROJ[meta.proj])C.proj=meta.proj;
+      if(!C.site&&meta.projet)C.site=[meta.projet,meta.projet2].filter(Boolean).join(' — ');contratToUI();}
+    else if(meta.proj&&PROJ[meta.proj]&&meta.proj!==C.proj&&window.confirm(`Le tableau est en ${PROJ[meta.proj].lab}, le contrat en ${PROJ[C.proj||'MTM8'].lab}.\nPlacer la carte selon ${PROJ[meta.proj].lab} ?`)){C.proj=meta.proj;contratToUI();}
+  }
   let add=0,upd=0,niv=0;
-  const asF=$('iCls').value=='fourni',four=$('iFour').value.trim();
   for(const r of pts){const p=newPoint(r);if(p.type=='nivellement'){niv++;continue;}
     if(asF){p.reseau='fourni';p.fournisseur=four;}
+    if(meta){p.systemeSource=sysTxt;const leg=meta.legend||{};
+      if(p.methodePlani&&leg[p.methodePlani])p.methodePlani+=' — '+leg[p.methodePlani];
+      if(p.methodeAlti&&leg[p.methodeAlti])p.methodeAlti+=' — '+leg[p.methodeAlti];
+      p.refFournie=[meta.projet,meta.projet2,meta.valide?'stations validées le '+meta.valide:''].filter(Boolean).join(' · ');}
     const ex=S.points.find(x=>x.matricule.toUpperCase()==p.matricule.toUpperCase());
-    if(ex){Object.assign(ex,{n:p.n,e:p.e,z:p.z,dec:p.dec,decz:p.decz,description:p.description,verif:p.verif,mapCache:null});upd++;}
-    else{S.points.push(p);add++;}}
+    if(ex){Object.assign(ex,{n:p.n,e:p.e,z:p.z,dec:p.dec,decz:p.decz,description:p.description,verif:p.verif,mapCache:null},meta?{codeSource:p.codeSource,methodePlani:p.methodePlani,methodeAlti:p.methodeAlti,systemeSource:p.systemeSource,validation:p.validation,refFournie:p.refFournie}:{});upd++;}
+    else{S.points.push(p);sel.add(p.id);add++;}}
   S.points.forEach(p=>p.mapCache=null);
-  if(!S.contrat.numero){const m=/(AN|MA)-\d{2}-\d{3,4}/i.exec(f.name);if(m){S.contrat.numero=m[0].toUpperCase();contratToUI();}}
+  if(!S.contrat.numero){const m=/(AN|MA)-\d{2}-\d{3,4}/i.exec(srcName);if(m){S.contrat.numero=m[0].toUpperCase();contratToUI();}}
   const wl=pts.filter(r=>r.warn&&r.warn.length);
   $('mPts').className='msg '+(wl.length||skipped?'err':'ok');
-  $('mPts').innerHTML=esc(`${f.name} : ${add} point(s) ajouté(s), ${upd} mis à jour`+(niv?`, ${niv} bille(s) de nivellement ignorée(s)`:'')+(skipped?`, ${skipped} ligne(s) non reconnue(s) (${bad.join(', ')})`:'')+'.')
+  $('mPts').innerHTML=esc(`${srcName} : ${add} point(s) ajouté(s), ${upd} mis à jour`+(meta?` (tableau de stations${sysTxt?' — '+sysTxt:''})`:'')+(niv?`, ${niv} bille(s) de nivellement ignorée(s)`:'')+(skipped?`, ${skipped} ligne(s) non reconnue(s) (${bad.join(', ')})`:'')+'.')
     +(wl.length?`<br><b>À vérifier (corrigé automatiquement) :</b><br>`+wl.map(r=>`${esc(r.m)} — ${esc(r.warn.join('; '))}`).join('<br>'):'');
-  dirty=true;renderTable();drawMap(true);e.target.value='';};
+  dirty=true;renderTable();drawMap(true);}
 
 /* ---------- Photos ---------- */
 let heicP=null;
@@ -487,7 +570,7 @@ function legendHTML(cls){const used=[...new Set(S.points.map(p=>p.type))];const 
 /* ---------- Éditeur ---------- */
 function showCoords(){if(!cur)return;$('eN').value=fN(cur);$('eE').value=fE(cur);$('eZ').value=fZ(cur);const d=CLASSES[cur.reseau]&&CLASSES[cur.reseau].dec;
   $('eDecInfo').textContent=d!=null?`— arrondi à ${d} décimales (${CLASSES[cur.reseau].lab.toLowerCase()})`:'— tel que reçu';}
-const EF=[['eMat','matricule'],['eNda','numeroNDA'],['eType','type'],['eRes','reseau'],['eFour','fournisseur'],['eFref','refFournie'],['eStat','statut'],['eRev','revision'],['eDate','date'],['eCh','chainage'],['eLoc','localisation'],['eAcc','acces'],['eNote','note'],['eRp','refPlani'],['eRa','refAlti'],['eDesc','description']];
+const EF=[['eMat','matricule'],['eNda','numeroNDA'],['eType','type'],['eRes','reseau'],['eFour','fournisseur'],['eFref','refFournie'],['eSys','systemeSource'],['eCode','codeSource'],['eMp','methodePlani'],['eMa','methodeAlti'],['eVal','validation'],['eStat','statut'],['eRev','revision'],['eDate','date'],['eCh','chainage'],['eLoc','localisation'],['eAcc','acces'],['eNote','note'],['eRp','refPlani'],['eRa','refAlti'],['eDesc','description']];
 Object.entries(TYPES).forEach(([k,v])=>$('eType').add(new Option(v.lab,k)));
 $('eHautIco').innerHTML=hautSVG(16);
 function openEditor(id){cur=S.points.find(p=>p.id==id);if(!cur)return;
@@ -573,13 +656,14 @@ function ficheHTML(p,map,i,tot){
     <tr class="sec"><td colspan="2">Système de référence</td></tr>
     ${kv('Données planimétriques',C.plani)}${kv('Facteur d\'échelle combiné',C.facteur)}${kv('Données altimétriques',C.alti)}${kv('Géoïde',C.geoide)}
     <tr class="sec"><td colspan="2">${sec?'Point':'Monument'}</td></tr>
-    ${four?kv('Fourni par',p.fournisseur||'')+kv('Référence',p.refFournie||''):''}${kv(sec?'Type de point':'Type de monument',T.lab)}${kv('Accès',p.pointHaut?'Point haut'+(p.acces?' — '+p.acces:' — accès difficile'):(p.acces||'Au sol'))}${kv('Localisation',p.localisation)}${kv('Chaînage',p.chainage)}
-    <tr class="sec"><td colspan="2">Prisme</td></tr>
-    ${kv('Type',p.prisme.type)}${kv('Constante (Leica)',p.prisme.constLeica)}${kv('Constante (absolue)',p.prisme.constAbs)}
+    ${kv(sec?'Type de point':'Type de monument',T.lab)}${kv('Accès',p.pointHaut?'Point haut'+(p.acces?' — '+p.acces:' — accès difficile'):(p.acces||'Au sol'))}${kv('Localisation',p.localisation)}${four&&!p.chainage?'':kv('Chaînage',p.chainage)}
+    ${(p.prisme.type||p.prisme.constLeica||p.prisme.constAbs||!four)?`<tr class="sec"><td colspan="2">Prisme</td></tr>`+kv('Type',p.prisme.type)+kv('Constante (Leica)',p.prisme.constLeica)+kv('Constante (absolue)',p.prisme.constAbs):''}
+
     <tr class="sec"><td colspan="2">Coordonnées</td></tr>
     ${kv('Nord',fN(p)+' m','big')}${kv('Est',fE(p)+' m','big')}${kv('Élévation',p.z===''?'':fZ(p)+' m','big')}
-    <tr class="sec"><td colspan="2">Rattachement</td></tr>
-    ${kvl('Point de référence planimétrique',p.refPlani)}${kvl('Point de référence altimétrique',p.refAlti)}
+    ${four?`<tr class="sec"><td colspan="2">Point fourni</td></tr>`+kv('Fourni par',p.fournisseur||'')+kvl('Référence',p.refFournie||'')+kvl('Système de la source',p.systemeSource||'à confirmer')+kv('Code (source)',p.codeSource||'')+kvl('Méthode plani.',p.methodePlani||'')+kvl('Méthode alti.',p.methodeAlti||'')+(p.validation?kvl('Validation',p.validation):''):''}
+    ${(p.refPlani||p.refAlti||!four)?`<tr class="sec"><td colspan="2">Rattachement</td></tr>`+kvl('Point de référence planimétrique',p.refPlani)+kvl('Point de référence altimétrique',p.refAlti):''}
+
     <tr class="sec"><td colspan="2">Note</td></tr><tr><td colspan="2" class="note">${esc(p.note)}</td></tr>
   </table></div></div>
   <div class="foot"><span>${esc(prop)}</span><span>${esc(C.numero)} · ${esc(p.matricule)} · statut ${esc(p.statut)}${C.emetteur?' · émis par '+esc(C.emetteur):''}</span><span>Fiche ${i} de ${tot}</span></div>
