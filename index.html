@@ -96,6 +96,10 @@ body.preview #pvbar{display:flex}
 .fiche .meta .k{color:#555;width:1%;white-space:nowrap}
 .fiche .rev{color:#c00;font-weight:700}
 .fiche .ban{margin-top:4px;padding:5px 8px;font:700 13px 'Barlow Semi Condensed',Barlow,sans-serif;letter-spacing:.4px;text-transform:uppercase;text-align:center;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sigbox{border:2px solid #ef6c00;border-radius:8px;padding:8px 10px;margin:10px 0;background:rgba(239,108,0,.06)}
+.sigbox h4{margin:0 0 4px;font:700 14px 'Barlow Semi Condensed',Barlow,sans-serif;color:#b54708;text-transform:uppercase}
+.sigbox .ph img{width:90px;height:90px;object-fit:cover;border-radius:6px;border:1px solid var(--line);margin:4px 4px 0 0}
+#sigPanel{display:none;margin:0 0 8px}
 .fiche .ban.hs{background:#c62828}.fiche .ban.av{background:#ef6c00}
 .pill.e-bonne{background:#e5f4e8;color:#16702b;border-color:#bfe2c7}.pill.e-av{background:#fdf0e3;color:#b54708;border-color:#f3d0ad}.pill.e-hs{background:#fde8e8;color:#b42318;border-color:#f5c2c0}
 .fiche .mapbox{border:1px solid #333;border-top:none;padding:4px}
@@ -222,16 +226,18 @@ body.preview #pvbar{display:flex}
       <button id="bPub" title="Écrit STATIONS_<CONTRAT>.geojson dans le contrat, sans régénérer les PDF">Publier dans la base des stations</button>
       <button id="bPdf" class="pri" title="Un PDF par point, enregistré dans 02_IMPLANTATION\01_STATIONS\FICHES_SIGNALETIQUES\PDF du contrat">Générer les PDF dans le contrat</button>
     </div>
+    <div id="sigPanel" class="sigbox"></div>
     <div class="tbl-wrap"><table class="pts"><thead><tr><th></th><th>Matricule</th><th>Type</th><th>Réseau</th><th style="text-align:right">Nord</th><th style="text-align:right">Est</th><th style="text-align:right">Élév.</th><th>État</th><th>Rév.</th><th>Photo</th></tr></thead><tbody id="tb"></tbody></table></div>
   </section>
 </div>
 </main>
-<footer class="app">Fiches signalétiques · v0.7 (2026-12-04) · Arpent-Nord construction · MECATECH Arpentage — fond de carte © contributeurs OpenStreetMap. Les photos et coordonnées ne quittent pas votre appareil (seules les tuiles de carte sont téléchargées).</footer>
+<footer class="app">Fiches signalétiques · v0.8 (2026-12-04) · Arpent-Nord construction · MECATECH Arpentage — fond de carte © contributeurs OpenStreetMap. Les photos et coordonnées ne quittent pas votre appareil (seules les tuiles de carte sont téléchargées).</footer>
 
 <!-- Éditeur d'un point -->
 <aside class="drawer" id="drw">
   <div class="hd"><h2 id="eTitle">Point</h2><button class="sm" id="ePrev">Aperçu de la fiche</button><button class="sm" id="eClose">Fermer</button></div>
   <div class="bd">
+    <div id="eSig"></div>
     <div class="row2">
       <div><label class="f">Matricule (nom terrain)</label><input type="text" id="eMat"></div>
       <div><label class="f">N° de point NDA-001 (AJJJSSNNN)</label><input type="text" id="eNda" placeholder="facultatif"></div>
@@ -349,7 +355,7 @@ function symSVG(t,sz=18){const c=(TYPES[t]||TYPES.autre).col;let g='';
 /* État physique de la station (distinct du statut VV/VC/VA de la fiche) */
 const ETATS={bonne:'Bonne',endommagee:'Endommagée',detruite:'Détruite',introuvable:'Introuvable',deplacee:'Déplacée',a_verifier:'À vérifier (signalée)'};
 const etatCls=e=>['detruite','introuvable','deplacee'].includes(e)?'hs':['endommagee','a_verifier'].includes(e)?'av':'bonne';
-const APP_VERSION='0.7',APP_DATE='2026-12-04';
+const APP_VERSION='0.8',APP_DATE='2026-12-04';
 const HAUT_COL='#f28c00';
 function hautSVG(sz=16){return `<svg class="sym" viewBox="0 0 24 24" width="${sz}" height="${sz}"><path d="M12 2 L22.5 20.5 H1.5 Z" fill="${HAUT_COL}" stroke="#7a4200" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 17V9M8.6 12.2 12 8.8l3.4 3.4" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;}
 function hautCanvas(g,x,y,s){g.save();g.translate(x,y);g.scale(s,s);g.lineJoin='round';g.beginPath();g.moveTo(0,-9);g.lineTo(9,7);g.lineTo(-9,7);g.closePath();
@@ -555,7 +561,7 @@ function renderTable(){
   $('nPts').textContent=S.points.length?`(${S.points.length})`:'';
   $('tb').innerHTML=S.points.filter(p=>!q||p.matricule.toUpperCase().includes(q)).map(p=>`<tr data-id="${p.id}" class="${cur&&cur.id==p.id?'on':''}">
     <td><input type="checkbox" class="ck" ${sel.has(p.id)?'checked':''}></td>
-    <td><b>${esc(p.matricule)}</b>${p.verif?` <span class="pill warn" title="${esc(p.verif)}">à vérifier</span>`:''}${p.numeroNDA?`<br><small style="color:var(--mut)">${esc(p.numeroNDA)}</small>`:''}</td>
+    <td><b>${esc(p.matricule)}</b>${sigOf(p.id).length?` <span class="pill e-av" title="Signalement(s) du terrain à traiter">⚑ ${sigOf(p.id).length}</span>`:''}${p.verif?` <span class="pill warn" title="${esc(p.verif)}">à vérifier</span>`:''}${p.numeroNDA?`<br><small style="color:var(--mut)">${esc(p.numeroNDA)}</small>`:''}</td>
     <td>${symSVG(p.type)} ${(TYPES[p.type]||TYPES.autre).lab}${p.pointHaut?` <span title="Point haut – accès difficile${p.acces?' : '+esc(p.acces):''}">${hautSVG(15)}</span>`:''}</td>
     <td><span class="pill ${(CLASSES[p.reseau]||CLASSES.secondaire).pill}" title="${p.reseau=='fourni'&&p.fournisseur?'Fourni par '+esc(p.fournisseur):''}">${p.reseau=='fourni'?'fourni'+(p.fournisseur?' · '+esc(p.fournisseur):''):p.reseau}</span></td>
     <td style="text-align:right">${fN(p)}</td><td style="text-align:right">${fE(p)}</td><td style="text-align:right">${fZ(p)}</td>
@@ -598,7 +604,7 @@ function openEditor(id){cur=S.points.find(p=>p.id==id);if(!cur)return;
   $('eHaut').checked=!!cur.pointHaut;$('eEtat').value=cur.etat||'bonne';histUI();
   $('ePt').value=cur.prisme.type;$('ePl').value=cur.prisme.constLeica;$('ePa').value=cur.prisme.constAbs;
   $('eTitle').textContent=cur.matricule+(S.contrat.numero?' · '+S.contrat.numero:'');
-  $('eVerif').textContent=cur.verif?'À vérifier : '+cur.verif+' (modifier une coordonnée efface l\'avertissement)':'';renderPhotos();$('drw').classList.add('open');renderTable();drawMap();}
+  $('eVerif').textContent=cur.verif?'À vérifier : '+cur.verif+' (modifier une coordonnée efface l\'avertissement)':'';renderPhotos();renderSig();$('drw').classList.add('open');renderTable();drawMap();}
 EF.forEach(([i,k])=>$(i).addEventListener('input',()=>{if(!cur)return;cur[k]=$(i).value;dirty=true;
   if(k=='reseau'){showCoords();$('fourBox').style.display=cur.reseau=='fourni'?'':'none';}
   if(k=='type'){const T=TYPES[cur.type];if(cur.reseau!='fourni'){cur.reseau=T.res;$('eRes').value=T.res;}showCoords();
@@ -607,7 +613,7 @@ EF.forEach(([i,k])=>$(i).addEventListener('input',()=>{if(!cur)return;cur[k]=$(i
   if(k=='matricule'){cur.mapCache=null;S.points.forEach(p=>p.mapCache=null);drawMap();}
   renderTable();}));
 [['eN','n','dec'],['eE','e','dec'],['eZ','z','decz']].forEach(([i,k,d])=>$(i).addEventListener('change',()=>{const v=$(i).value.replace(',','.');cur[k]=v===''?'':parseFloat(v);cur[d]=Math.max(3,decs(v));cur.verif='';$('eVerif').textContent='';S.points.forEach(p=>p.mapCache=null);dirty=true;renderTable();drawMap();}));
-function histUI(){const h=(cur&&cur.historique_etat)||[];$('eHist').innerHTML=h.length?'<b>Historique :</b> '+h.slice().reverse().map(x=>`${esc(x.date)} — ${esc(ETATS[x.etat]||x.etat)}${x.par?' ('+esc(x.par)+')':''}${x.source=='signalement'?' · signalement':''}`).join(' · '):'';}
+function histUI(){const h=(cur&&cur.historique_etat)||[];$('eHist').innerHTML=h.length?'<b>Historique :</b> '+h.slice().reverse().map(x=>`${esc(x.date)} — ${esc(ETATS[x.etat]||x.etat)}${x.par?' ('+esc(x.par)+')':''}${x.source=='signalement'?(x.decision=='rejete'?' · signalement rejeté ('+esc(x.motif||'')+')':' · signalement'):''}`).join(' · '):'';}
 $('eEtat').onchange=()=>{if(!cur)return;const v=$('eEtat').value;if(v==cur.etat)return;cur.etat=v;
   cur.etat_date=today();cur.etat_par=cur.etat_par||S.contrat.emetteur||'';$('eEtatDate').value=cur.etat_date;$('eEtatPar').value=cur.etat_par;
   cur.historique_etat.push({date:cur.etat_date,etat:v,par:cur.etat_par,source:'bureau',signalement:''});histUI();
@@ -715,7 +721,7 @@ function download(blob,name){const a=document.createElement('a');a.href=URL.crea
 const DEF_CONTRAT=JSON.parse(JSON.stringify(S.contrat));
 function projJSON(){const o=JSON.parse(JSON.stringify(S,(k,v)=>k=='mapCache'?undefined:v));o.enregistre=new Date().toISOString();return new Blob([JSON.stringify(o)],{type:'application/json'});}
 const jsonName=num=>`FICHES_${(num||'CONTRAT').toUpperCase().replace(/[^A-Z0-9-]/g,'_')}_RESEAU.json`;
-function loadProject(o){if(!o.points||!o.contrat)throw new Error('Ce fichier n\'est pas un projet de fiches.');
+function loadProject(o){SIG=[];if(!o.points||!o.contrat)throw new Error('Ce fichier n\'est pas un projet de fiches.');
   S={schema:o.schema||S.schema,contrat:Object.assign({},DEF_CONTRAT,o.contrat),points:o.points};S.points.forEach(p=>{p.mapCache=null;if(!p.etat){p.etat='bonne';p.etat_date=p.etat_date||'';p.etat_par=p.etat_par||'';p.etat_note=p.etat_note||'';}if(!Array.isArray(p.historique_etat))p.historique_etat=[];if(p.prisme&&p.prisme.type=='Bille-prisme')p.prisme.type='Ball prism';if(p.refPlani=='Centre de la bille')p.refPlani='Centre du prisme';if(p.refAlti=='Centre de la bille')p.refAlti='Centre du prisme';if(p.pointHaut===undefined){p.pointHaut=/toit|haut|roof/i.test(p.description||'');p.acces=p.acces||(/toit/i.test(p.description||'')?'Toiture':'');}});
   sel.clear();S.points.forEach(p=>sel.add(p.id));cur=null;$('drw').classList.remove('open');contratToUI();renderTable();drawMap(true);dirty=false;}
 $('bOpen').onclick=()=>$('fOpen').click();
@@ -740,7 +746,7 @@ async function writeFile(dir,name,blob){
     }}
   await writeOnce(dir,name,blob);}
 async function exists(dir,name){try{await dir.getFileHandle(name);return true;}catch(e){return false;}}
-function updDir(){$('dirInfo').textContent=DIR?`📁 ${DIR.name}`:'Aucun dossier de contrat';$('dirInfo').className='pill dirpill '+(DIR?'sec':'');$('dirInfo').title=DIR?`${DIR.name}\\${FOLDER_TXT}`:'';}
+function updDir(){$('dirInfo').textContent=DIR?`📁 ${DIR.name}`+(SIG.length?` · ⚑ ${SIG.length} signalement(s) à traiter`:''):'Aucun dossier de contrat';$('dirInfo').className='pill dirpill '+(DIR?'sec':'');$('dirInfo').title=DIR?`${DIR.name}\\${FOLDER_TXT}`:'';}
 $('bDir').onclick=async()=>{
   if(!window.showDirectoryPicker)return alertMsg('Cette fonction exige Chrome ou Edge sur ordinateur.');
   let root;try{root=await window.showDirectoryPicker({id:'contrat',mode:'readwrite'});}catch(e){return;}
@@ -755,7 +761,7 @@ $('bDir').onclick=async()=>{
   if(await exists(fd,jsonName(num))){loadProject(JSON.parse(await (await (await fd.getFileHandle(jsonName(num))).getFile()).text()));showMsg('ok',`Projet ${jsonName(num)} ouvert depuis le contrat.`);}
   else{ if(S.points.length&&(S.contrat.numero||'').toUpperCase()==num){showMsg('ok',`Aucun projet dans le contrat : le projet en cours y sera enregistré.`);}
     else{loadProject({contrat:Object.assign({},DEF_CONTRAT,{numero:num}),points:[]});showMsg('ok',`Nouveau projet de fiches pour ${num}. Importez les points (étape 2).`);} }
-  S.contrat.numero=num;contratToUI();updDir();};
+  S.contrat.numero=num;contratToUI();updDir();await readSignalements();};
 function showMsg(c,t){$('mPts').className='msg '+c;$('mPts').textContent=t;}
 /* ---------- Base des stations : STATIONS_<CONTRAT>.geojson (schéma AN-STATIONS-INDEX/1) ---------- */
 const QC={lat:[44,63],lon:[-80,-56]};
@@ -837,6 +843,94 @@ $('bPdf').onclick=async()=>{
     if(fails.length)alertMsg(`${fails.length} fiche(s) n'ont pas pu être enregistrées :\n`+fails.join('\n'));
   }catch(e){alertMsg('Génération interrompue : '+e.message);}
   finally{busy(false);}};
+
+/* ---------- Signalements du terrain (schéma AN-SIGNALEMENT-STATION/1) ---------- */
+let SIG=[];
+const sigOf=id=>SIG.filter(x=>x.pointId==id);
+function normEtat(v){const k=String(v||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim().replace(/[\s-]+/g,'_');
+  if(ETATS[k])return k;return /detru/.test(k)?'detruite':/introuv/.test(k)?'introuvable':/deplac/.test(k)?'deplacee':/endomm/.test(k)?'endommagee':/verif/.test(k)?'a_verifier':/bon/.test(k)?'bonne':'';}
+function distM(la1,lo1,la2,lo2){const R=6371000,r=Math.PI/180,dl=(la2-la1)*r,dn=(lo2-lo1)*r,a=Math.sin(dl/2)**2+Math.cos(la1*r)*Math.cos(la2*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(a));}
+function sigDist(d,p){const q=d&&d.position;if(!q||q.lat==null||q.lon==null||isNaN(p.n))return null;const [la,lo]=toLL(p.n,p.e);return distM(+q.lat,+q.lon,la,lo);}
+function sigMatch(d){
+  if(d.station_id){const p=S.points.find(p=>p.id==d.station_id);if(p)return {pointId:p.id,match:'identifiant'};}
+  const m=String(d.matricule||'').toUpperCase(),nda=String(d.numeroNDA||'').trim();
+  if(m){const p=S.points.find(p=>p.matricule.toUpperCase()==m);if(p)return {pointId:p.id,match:'matricule'};}
+  if(nda){const p=S.points.find(p=>(p.numeroNDA||'')==nda);if(p)return {pointId:p.id,match:'n° NDA'};}
+  let best=null;for(const p of S.points){const dd=sigDist(d,p);if(dd!=null&&dd<=5&&(!best||dd<best.d))best={p,d:dd};}
+  if(best)return {pointId:best.p.id,match:`position (${best.d.toFixed(1)} m) — à confirmer`};
+  return {pointId:null,match:''};}
+async function sigDir(create){return FDIR.getDirectoryHandle('SIGNALEMENTS',create?{create:true}:undefined);}
+async function readSignalements(){SIG=[];
+  if(FDIR){let sd=null;try{sd=await sigDir(false);}catch(e){}
+    if(sd)for await(const [name,h] of sd.entries()){
+      if(h.kind!='file'||!/^SIGNALEMENT_.*\.json$/i.test(name))continue;
+      try{const d=JSON.parse(await (await h.getFile()).text());SIG.push(Object.assign({name,d},sigMatch(d)));}
+      catch(e){SIG.push({name,d:null,err:'fichier illisible ('+e.message+')',pointId:null,match:''});}}}
+  SIG.sort((a,b)=>String(a.d&&a.d.date).localeCompare(String(b.d&&b.d.date)));updSig();}
+function updSig(){updDir();renderTable();
+  const orph=SIG.filter(x=>!x.pointId);const P=$('sigPanel');
+  if(!SIG.length){P.style.display='none';P.innerHTML='';return;}
+  P.style.display='block';
+  P.innerHTML=`<h4>⚑ ${SIG.length} signalement(s) du terrain à traiter</h4><div style="font-size:13px">Ouvrez le point marqué ⚑ pour confirmer ou rejeter. Un signalement ne change jamais l'état d'une station sans confirmation.</div>`+
+   (orph.length?`<div style="margin-top:6px;font-size:13px"><b>Non rattaché(s) à un point :</b></div>`+orph.map(x=>{const i=SIG.indexOf(x);const d=x.d||{};
+     return `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;font-size:13px"><span>${esc(x.name)}${x.err?' — '+esc(x.err):` — ${esc(d.matricule||'?')} · ${esc(ETATS[normEtat(d.etat_declare)]||d.etat_declare||'')}`}</span>`+
+       (x.d?`<select data-sigsel="${i}" style="width:auto"><option value="">Rattacher à…</option>${S.points.map(p=>`<option value="${p.id}">${esc(p.matricule)}${sigDist(d,p)!=null?' ('+sigDist(d,p).toFixed(0)+' m)':''}</option>`).join('')}</select>`:'')+`</div>`;}).join(''):'');}
+$('sigPanel').addEventListener('change',e=>{const i=e.target.dataset.sigsel;if(i==null||!e.target.value)return;SIG[+i].pointId=e.target.value;SIG[+i].match='manuel';updSig();});
+function renderSig(){const L=cur?sigOf(cur.id):[];
+  if(!L.length){$('eSig').innerHTML='';return;}
+  $('eSig').innerHTML=L.map(x=>{const i=SIG.indexOf(x),d=x.d,et=normEtat(d.etat_declare),dd=sigDist(d,cur),pos=d.position||{};
+    const num=(S.contrat.numero||'').toUpperCase();
+    return `<div class="sigbox"><h4>⚑ Signalement du terrain — ${esc(ETATS[et]||d.etat_declare||'état non reconnu')}</h4>
+    <div style="font-size:13px;line-height:1.5">
+      <b>Date :</b> ${esc((d.date||'').replace('T',' ').slice(0,16))} · <b>Arpenteur :</b> ${esc(d.arpenteur||'')}${d.ss?' ('+esc(d.ss)+')':''}<br>
+      ${d.note?`<b>Note :</b> ${esc(d.note)}<br>`:''}
+      <b>Position :</b> ${pos.lat!=null?`${(+pos.lat).toFixed(6)}, ${(+pos.lon).toFixed(6)}${pos.precision_m!=null?' ± '+pos.precision_m+' m':''}${pos.source?' ('+esc(pos.source)+')':''}`:'non fournie'}${dd!=null?` · <b>à ${dd.toFixed(1)} m de la station</b>`:''}<br>
+      <b>Rattachement :</b> ${esc(x.match)}${d.contrat&&num&&d.contrat.toUpperCase()!=num?` · <span style="color:var(--danger)">contrat du signalement : ${esc(d.contrat)}</span>`:''}<br>
+      <span style="color:var(--mut)">${esc(x.name)}</span></div>
+    <div class="ph" id="sigph${i}"></div>
+    ${(d.photos||[]).length?`<label style="font-size:13px;display:block;margin-top:4px"><input type="checkbox" id="sigaddph${i}" checked> Ajouter la photo du signalement aux photos du point</label>`:''}
+    <div class="bar" style="margin-top:6px"><button class="sm pri" data-sigok="${i}" ${et?'':'disabled title="État déclaré non reconnu"'}>Confirmer</button><button class="sm dng" data-signo="${i}">Rejeter</button></div></div>`;}).join('');
+  L.forEach(x=>loadSigPhotos(SIG.indexOf(x)));}
+async function sigPhotoFiles(x){const out=[];try{const sd=await sigDir(false);for(const n of (x.d.photos||[])){try{out.push({n,f:await (await sd.getFileHandle(n)).getFile()});}catch(e){}}}catch(e){}return out;}
+async function loadSigPhotos(i){const el=$('sigph'+i);if(!el)return;const fs=await sigPhotoFiles(SIG[i]);el.innerHTML=fs.map(o=>`<img src="${URL.createObjectURL(o.f)}" title="${esc(o.n)}">`).join('')||((SIG[i].d.photos||[]).length?'<span class="hint">Photo introuvable dans SIGNALEMENTS\\</span>':'');}
+$('eSig').addEventListener('click',e=>{const ok=e.target.dataset.sigok,no=e.target.dataset.signo;if(ok!=null)confirmSig(+ok);if(no!=null)rejectSig(+no);});
+function bumpRev(r){r=String(r??'0').trim();if(/^\d+$/.test(r))return String(+r+1);const m=/^(.*?)(\d+)$/.exec(r);return m?m[1]+(+m[2]+1):(r||'0')+'1';}
+async function moveToTraites(x,trait){
+  const sd=await sigDir(false),td=await sd.getDirectoryHandle('TRAITES',{create:true});
+  let name=x.name;for(let k=2;await exists(td,name);k++)name=x.name.replace(/\.json$/i,`-${k}.json`);
+  const out=Object.assign({},x.d,{traitement:trait});
+  await writeFile(td,name,new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));
+  for(const o of await sigPhotoFiles(x)){await writeFile(td,o.n,o.f);try{await sd.removeEntry(o.n);}catch(e){}}
+  await sd.removeEntry(x.name);return name;}
+function contratNum(){return DIR.name.match(/^((AN|MA)-\d{2}-\d{3,4})/i)[1].toUpperCase();}
+async function confirmSig(i){const x=SIG[i],p=S.points.find(q=>q.id==x.pointId);if(!p||!FDIR)return;
+  const d=x.d,et=normEtat(d.etat_declare),next=bumpRev(p.revision);
+  if(!window.confirm(`Confirmer l'état « ${ETATS[et]} » pour ${p.matricule} ?\n\n• état de la station : ${ETATS[p.etat]||'Bonne'} → ${ETATS[et]}\n• révision : R${p.revision} → R${next}\n• la fiche sera régénérée, le projet et la base des stations réenregistrés\n• le signalement passera dans SIGNALEMENTS\\TRAITES`))return;
+  const addPh=$('sigaddph'+i)?$('sigaddph'+i).checked:false;
+  busy(true,'Confirmation du signalement…');
+  try{const num=contratNum(),qui=S.contrat.emetteur||'',auj=today();
+    p.etat=et;p.etat_date=(d.date||'').slice(0,10)||auj;p.etat_par=d.arpenteur||d.ss||'';p.etat_note=d.note||'';
+    p.historique_etat.push({date:auj,etat:et,par:qui,source:'signalement',signalement:x.name,constat:p.etat_date,constat_par:p.etat_par});
+    p.revision=next;
+    if(addPh){busyTxt('Ajout de la photo…');for(const o of await sigPhotoFiles(x)){try{p.photos.push(await fileToDataURL(o.f));}catch(e){}}}
+    S.points.forEach(q=>q.mapCache=null);
+    busyTxt('Régénération de la fiche…');await lib('h2c');await lib('pdf');
+    const pd=await FDIR.getDirectoryHandle('PDF',{create:true});await writeFile(pd,pdfName(num,p),await fichePDF(p));
+    busyTxt('Classement du signalement…');const tn=await moveToTraites(x,{decision:'confirme',par:qui,date:new Date().toISOString(),motif:'',etat_confirme:et,revision:p.revision,fiche:pdfName(num,p)});
+    SIG.splice(i,1);busyTxt('Enregistrement…');const w=await saveProject();
+    showMsg('ok',`${p.matricule} : état « ${ETATS[et]} » confirmé, fiche ${pdfName(num,p)} créée, signalement classé dans SIGNALEMENTS\\TRAITES\\${tn}`+(lastIndex?' · '+indexMsg(num,lastIndex):''));
+  }catch(e){alertMsg('Confirmation interrompue : '+e.message);}
+  finally{busy(false);updSig();if(cur)openEditor(cur.id);}}
+async function rejectSig(i){const x=SIG[i],p=S.points.find(q=>q.id==x.pointId);if(!p||!FDIR)return;
+  const motif=(window.prompt(`Rejeter le signalement « ${ETATS[normEtat(x.d.etat_declare)]||x.d.etat_declare} » pour ${p.matricule}.\n\nMotif (obligatoire) :`)||'').trim();
+  if(!motif){alertMsg('Rejet annulé : le motif est obligatoire.');return;}
+  busy(true,'Rejet du signalement…');
+  try{const qui=S.contrat.emetteur||'',auj=today();
+    p.historique_etat.push({date:auj,etat:p.etat||'bonne',par:qui,source:'signalement',signalement:x.name,decision:'rejete',motif});
+    const tn=await moveToTraites(x,{decision:'rejete',par:qui,date:new Date().toISOString(),motif});
+    SIG.splice(i,1);await saveProject();showMsg('ok',`Signalement rejeté pour ${p.matricule} (motif : ${motif}) et classé dans SIGNALEMENTS\\TRAITES\\${tn}.`);
+  }catch(e){alertMsg('Rejet interrompu : '+e.message);}
+  finally{busy(false);updSig();if(cur)openEditor(cur.id);}}
 
 /* ---------- Divers ---------- */
 function busy(on,t){$('busy').classList.toggle('on',on);if(t)busyTxt(t);}
