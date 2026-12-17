@@ -100,7 +100,7 @@ body.preview #pvbar{display:flex}
 .sigbox h4{margin:0 0 4px;font:700 14px 'Barlow Semi Condensed',Barlow,sans-serif;color:#b54708;text-transform:uppercase}
 .sigbox .ph img{width:90px;height:90px;object-fit:cover;border-radius:6px;border:1px solid var(--line);margin:4px 4px 0 0}
 #sigPanel{display:none;margin:0 0 8px}
-.fiche .ban.hs{background:#c62828}.fiche .ban.av{background:#ef6c00}
+.fiche .ban.hs{background:#c62828}.fiche .ban.av{background:#ef6c00}.fiche .ban.sout{background:#0d2a6b}.fiche .ban.inte{background:#7a4a1f}.fiche .ban.nvis{background:#fff;color:#222;border:2px dashed #333;padding:3px 8px}
 .pill.e-bonne{background:#e5f4e8;color:#16702b;border-color:#bfe2c7}.pill.e-av{background:#fdf0e3;color:#b54708;border-color:#f3d0ad}.pill.e-hs{background:#fde8e8;color:#b42318;border-color:#f5c2c0}
 .fiche .mapbox{border:1px solid #333;border-top:none;padding:4px}
 .fiche .mapbox img{display:block;width:100%;height:auto}
@@ -192,7 +192,7 @@ body.preview #pvbar{display:flex}
 
   <section class="card">
     <h2>2 · Importer les points et les photos</h2>
-    <div class="hint">Fichier de points : CSV Emlid (Name, Code, Easting, Northing, Elevation), PNEZD ou PENZD (virgule ou point décimal), tableau de stations en PDF (ex. MTQ : espaces comme séparateurs de milliers, système, F.C. et validation lus automatiquement). Le type est déduit de la description. Les billes de nivellement sont ignorées. Précision : réseau primaire 4 décimales, secondaire arrondi à 3, points fournis tels que reçus.</div>
+    <div class="hint">Fichier de points : CSV Emlid (Name, Code, Easting, Northing, Elevation), PNEZD ou PENZD (virgule ou point décimal), tableau de stations en PDF (ex. MTQ : espaces comme séparateurs de milliers, système, F.C. et validation lus automatiquement). Le type est déduit de la description (ex. Piédestal ou Monument, Piédestal sur toit, Cible réfléchissante, Ball prism, Mini-prisme jaune, Borne / Repère, Clou PK); une description qui commence par « Bille » est une bille de nivellement, ignorée. Les mots souterrain, tunnel, puits, quai, édicule, hall, intérieur, toit, masqué, non visible proposent le milieu ou la visibilité (à confirmer). Précision : réseau primaire 4 décimales, secondaire arrondi à 3, points fournis tels que reçus.</div>
     <div class="row2">
       <div><label class="f">Classer les points importés</label><select id="iCls"><option value="auto">Selon le type (primaire / secondaire)</option><option value="fourni">Points fournis au contrat</option></select></div>
       <div><label class="f">Fourni par</label><input type="text" id="iFour" placeholder="ex. MTQ" disabled></div>
@@ -202,7 +202,7 @@ body.preview #pvbar{display:flex}
       <textarea id="tPaste" placeholder="NO POINT  NORD  EST  ÉLÉV.  CODE…" style="min-height:110px;font:12px ui-monospace,Consolas,monospace;margin-top:6px"></textarea>
       <button class="sm" id="bPaste" style="margin-top:6px">Importer la liste collée</button></details>
     <div class="msg" id="mPts"></div>
-    <label class="f" style="margin-top:12px">Photos (plusieurs, HEIC accepté) — nommées par matricule, ex. ST200.HEIC</label>
+    <label class="f" style="margin-top:12px">Photos (plusieurs, HEIC accepté) — nommées par matricule, ex. ST200.HEIC, ST200_2.jpg — gardées dans FICHES_SIGNALETIQUES\PHOTOS du contrat</label>
     <input type="file" id="fPh" accept="image/*,.heic,.HEIC" multiple style="font-size:13px">
     <div class="msg" id="mPh"></div>
   </section>
@@ -220,6 +220,13 @@ body.preview #pvbar{display:flex}
   <section class="card">
     <div class="bar" style="margin-bottom:8px">
       <label style="font-size:13px"><input type="checkbox" id="chkAll" checked> Tout sélectionner</label>
+      <select id="bulk" style="width:auto;font-size:13px" title="Appliquer aux points cochés">
+        <option value="">Modifier les points cochés…</option>
+        <optgroup label="Milieu"><option value="mil:surface">Milieu : en surface</option><option value="mil:souterrain">Milieu : souterraine</option><option value="mil:interieur">Milieu : intérieur d'un bâtiment</option><option value="mil:toiture">Milieu : sur toiture</option></optgroup>
+        <optgroup label="Visibilité"><option value="nv:1">Non visible / masquée</option><option value="nv:0">Visible</option></optgroup>
+        <optgroup label="Accès"><option value="ar:1">Accès requis</option><option value="ar:0">Visé seulement</option></optgroup>
+        <optgroup label="Prisme"><option value="cst">Constantes par défaut du type (mini-prisme, ball prism…)</option></optgroup>
+      </select>
       <span class="sp" style="flex:1"></span>
       <button id="bCsv" title="Coordonnées des points sélectionnés (PNEZD) pour un levé">Exporter CSV</button>
       <button id="bPrev">Aperçu / impression</button>
@@ -231,7 +238,7 @@ body.preview #pvbar{display:flex}
   </section>
 </div>
 </main>
-<footer class="app">Fiches signalétiques · v0.8 (2026-12-04) · Arpent-Nord construction · MECATECH Arpentage — fond de carte © contributeurs OpenStreetMap. Les photos et coordonnées ne quittent pas votre appareil (seules les tuiles de carte sont téléchargées).</footer>
+<footer class="app">Fiches signalétiques · v0.9 (2026-12-17) · Arpent-Nord construction · MECATECH Arpentage — fond de carte © contributeurs OpenStreetMap. Les photos et coordonnées ne quittent pas votre appareil (seules les tuiles de carte sont téléchargées).</footer>
 
 <!-- Éditeur d'un point -->
 <aside class="drawer" id="drw">
@@ -291,9 +298,16 @@ body.preview #pvbar{display:flex}
     <label class="f">Point de référence planimétrique</label><input type="text" id="eRp">
     <label class="f">Point de référence altimétrique</label><input type="text" id="eRa">
     <h3>Position et accès</h3>
-    <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:600"><input type="checkbox" id="eHaut"> <span id="eHautIco"></span> Point haut — fixe, accès difficile</label>
-    <div class="hint" style="margin:2px 0 0">Indépendant du type de prisme : un prisme circulaire, une cible ou un mini-prisme peut être un point haut.</div>
-    <label class="f">Accès</label><input type="text" id="eAcc" placeholder="ex. Toiture, nacelle ou clé requise">
+    <div class="row2">
+      <div><label class="f">Milieu</label><select id="eMil"><option value="surface">En surface</option><option value="souterrain">Souterraine (tunnel, quai, puits)</option><option value="interieur">Intérieur d'un bâtiment</option><option value="toiture">Sur toiture</option></select></div>
+      <div><label class="f">Accès au point</label><select id="eAr"><option value="1">Accès requis — il faut s'y rendre</option><option value="0">Visé seulement — accès non requis</option></select></div>
+    </div>
+    <div class="hint" style="margin:2px 0 0">Accès requis : ex. monument d'acier sur toiture où l'on installe embase et prisme. Visé seulement : ex. prisme permanent sur tige ancrée en corniche.</div>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:600"><input type="checkbox" id="eHaut"> <span id="eHautIco"></span> Point haut</label>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:600"><input type="checkbox" id="eNv"> <span id="eNvIco"></span> Non visible / masquée</label>
+    <label class="f">Repérage / visibilité</label><input type="text" id="eVisN" placeholder="ex. Quai direction Deux-Montagnes, édicule nord · Sous la plaque d'acier, côté est">
+    <label class="f">Note d'accès</label><input type="text" id="eAcc" placeholder="ex. personne-ressource, clé, permission, horaire, nacelle">
+    <div class="hint" id="eGnss" style="margin:2px 0 0;color:#0d2a6b;font-weight:600"></div>
     <label class="f">Localisation</label><input type="text" id="eLoc" placeholder="ex. Toit de l'édicule nord, mur est">
     <label class="f">Note</label><textarea id="eNote"></textarea>
     <label class="f">Description d'origine (fichier importé)</label><input type="text" id="eDesc" disabled>
@@ -323,21 +337,23 @@ const TYPES={
   equerre:{lab:'Équerre',res:'primaire',col:'#1f5fd6',prisme:['','',''],rp:"Centre de la vis 5/8''",ra:'Poinçon sur la plaque'},
   connecteur:{lab:'Connecteur Leica',res:'primaire',col:'#d62020',prisme:['Prisme circulaire','0','-34.4'],rp:'Centre du prisme installé ou à installer',ra:'Centre du prisme installé ou à installer'},
   circulaire:{lab:'Prisme circulaire',res:'secondaire',col:'#7b3fbf',prisme:['Prisme circulaire','',''],rp:'Centre du prisme',ra:'Centre du prisme'},
-  bille:{lab:'Ball prism',res:'secondaire',col:'#c2185b',prisme:['Ball prism','',''],rp:'Centre du prisme',ra:'Centre du prisme'},
+  bille:{lab:'Ball prism',res:'secondaire',col:'#c2185b',prisme:['Ball prism','17.5','-16.9'],rp:'Centre du prisme',ra:'Centre du prisme'},
   cible:{lab:'Cible',res:'secondaire',col:'#169c2e',prisme:['Cible','N/A','N/A'],rp:'Centre de la cible',ra:'Centre de la cible'},
-  mini:{lab:'Mini-prisme',res:'secondaire',col:'#0a93b5',prisme:['Mini-prisme','',''],rp:'Centre du prisme',ra:'Centre du prisme'},
+  mini:{lab:'Mini-prisme',res:'secondaire',col:'#0a93b5',prisme:['Mini-prisme','17.5','-16.9'],rp:'Centre du prisme',ra:'Centre du prisme'},
   repere:{lab:'Repère / borne',res:'fourni',col:'#37474f',prisme:['','',''],rp:'',ra:''},
+  clou:{lab:'Clou PK',res:'secondaire',col:'#b8860b',prisme:['','',''],rp:'Centre du clou',ra:'Tête du clou'},
   autre:{lab:'Autre',res:'secondaire',col:'#555',prisme:['','',''],rp:'',ra:''}
 };
 function guessType(s){s=(s||'').toLowerCase();
   if(/ball|bille[- ]?prism/.test(s))return 'bille';
   if(/^bille|nivel/.test(s))return 'nivellement';
-  if(/pi[ée]destal/.test(s))return 'piedestal';
+  if(/pi[ée]destal|monument/.test(s))return 'piedestal';   // monument d'acier d'arpentage = piédestal
   if(/[ée]querre/.test(s))return 'equerre';
   if(/connect|leica/.test(s))return 'connecteur';
   if(/mini/.test(s))return 'mini';
   if(/circul/.test(s))return 'circulaire';
   if(/cible|target/.test(s))return 'cible';
+  if(/\bclou|\bpk\b/.test(s))return 'clou';
   if(/\b(rcs|ral|rgi|rn|repere|repère|borne|geod)/.test(s))return 'repere';
   return 'autre';}
 /* Symboles (SVG pour l'écran et la légende; canvas pour la carte de la fiche) */
@@ -349,14 +365,32 @@ function symSVG(t,sz=18){const c=(TYPES[t]||TYPES.autre).col;let g='';
   else if(t=='bille')g=`<circle cx="12" cy="12" r="7.5" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;
   else if(t=='cible')g=`<path d="M3 12H21M12 3V21" stroke="${c}" stroke-width="3.2"/>`;
   else if(t=='mini'){let p=[];for(let i=0;i<10;i++){const r=i%2?4.5:10.5,a=-Math.PI/2+i*Math.PI/5;p.push((12+r*Math.cos(a)).toFixed(1)+','+(12+r*Math.sin(a)).toFixed(1));}g=`<polygon points="${p.join(' ')}" fill="${c}" stroke="#064b5c" stroke-width="1"/>`;}
+  else if(t=='clou')g=`<line x1="12" y1="11" x2="12" y2="22" stroke="#fff" stroke-width="5"/><line x1="12" y1="11" x2="12" y2="22" stroke="${c}" stroke-width="2.6"/><circle cx="12" cy="8" r="6" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;
   else if(t=='repere')g=`<polygon points="12,2 22,12 12,22 2,12" fill="${c}" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="12" r="3" fill="#fff"/>`;
   else g=`<circle cx="12" cy="12" r="6" fill="${c}"/>`;
   return `<svg class="sym" viewBox="0 0 24 24" width="${sz}" height="${sz}">${g}</svg>`;}
 /* État physique de la station (distinct du statut VV/VC/VA de la fiche) */
 const ETATS={bonne:'Bonne',endommagee:'Endommagée',detruite:'Détruite',introuvable:'Introuvable',deplacee:'Déplacée',a_verifier:'À vérifier (signalée)'};
 const etatCls=e=>['detruite','introuvable','deplacee'].includes(e)?'hs':['endommagee','a_verifier'].includes(e)?'av':'bonne';
-const APP_VERSION='0.8',APP_DATE='2026-12-04';
+const APP_VERSION='0.9',APP_DATE='2026-12-17';
 const HAUT_COL='#f28c00';
+/* Milieu, visibilité et accès (v0.9) — mêmes codes que la Carte des stations */
+const MILIEUX={surface:'En surface',souterrain:'Souterraine',interieur:'Intérieur d\'un bâtiment',toiture:'Sur toiture'};
+const MIL_COL={souterrain:'#0d2a6b',interieur:'#7a4a1f'};
+const ACCES_DEF=t=>!['circulaire','bille','cible','mini'].includes(t);   // prisme / cible fixe : visé seulement
+const noGnss=p=>p.milieu=='souterrain'||p.milieu=='interieur';
+function ringCss(p){const c=MIL_COL[p.milieu]||(p.non_visible?'#333':'');if(!c)return '';
+  return `border:2.5px ${p.non_visible?'dashed':'solid'} ${c};border-radius:50%;padding:2px;background:rgba(255,255,255,.75);`;}
+function ringCanvas(g,p,x,y,s){const c=MIL_COL[p.milieu]||(p.non_visible?'#333':'');if(!c)return;
+  g.save();g.beginPath();g.arc(x,y,17*s,0,7);g.lineWidth=7*s;g.strokeStyle='rgba(255,255,255,.9)';g.stroke();
+  g.setLineDash(p.non_visible?[6*s,4*s]:[]);g.lineWidth=3.2*s;g.strokeStyle=c;g.stroke();g.restore();}
+function ringSVG(k,sz=14){const c=k=='nonvis'?'#333':MIL_COL[k];return `<svg class="sym" viewBox="0 0 24 24" width="${sz}" height="${sz}"><circle cx="12" cy="12" r="9" fill="none" stroke="${c}" stroke-width="3" ${k=='nonvis'?'stroke-dasharray="4 3"':''}/></svg>`;}
+/* mots-clés de la description → milieu / visibilité proposés à l'import */
+function guessMilieu(d){d=(d||'').toLowerCase();
+  const m=/souterr|tunnel|\bpuits\b|\bquai\b/.test(d)?'souterrain':/[ée]dicule|\bhall\b|int[ée]rieur/.test(d)?'interieur':/\btoit/.test(d)?'toiture':'';
+  return {milieu:m,non_visible:/masqu|non[- ]visible|cach[ée]/.test(d)};}
+function initAcces(p){if(!p.milieu)p.milieu=/toit/i.test(p.acces||'')?'toiture':'surface';if(p.acces==='Toiture'&&p.milieu=='toiture')p.acces='';
+  if(p.non_visible===undefined)p.non_visible=false;if(p.visibilite_note===undefined)p.visibilite_note='';if(p.acces_requis===undefined)p.acces_requis=ACCES_DEF(p.type);}
 function hautSVG(sz=16){return `<svg class="sym" viewBox="0 0 24 24" width="${sz}" height="${sz}"><path d="M12 2 L22.5 20.5 H1.5 Z" fill="${HAUT_COL}" stroke="#7a4200" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 17V9M8.6 12.2 12 8.8l3.4 3.4" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;}
 function hautCanvas(g,x,y,s){g.save();g.translate(x,y);g.scale(s,s);g.lineJoin='round';g.beginPath();g.moveTo(0,-9);g.lineTo(9,7);g.lineTo(-9,7);g.closePath();
   g.strokeStyle='#fff';g.lineWidth=4;g.stroke();g.fillStyle=HAUT_COL;g.fill();g.lineWidth=1.2;g.strokeStyle='#7a4200';g.stroke();
@@ -370,6 +404,7 @@ function symCanvas(g,t,x,y,s){const c=(TYPES[t]||TYPES.autre).col;g.save();g.tra
   else if(t=='bille'){g.beginPath();g.arc(0,0,8,0,7);halo(5);g.fillStyle=c;g.fill();}
   else if(t=='cible'){g.beginPath();g.moveTo(-10,0);g.lineTo(10,0);g.moveTo(0,-10);g.lineTo(0,10);halo(7);g.strokeStyle=c;g.lineWidth=3.5;g.stroke();}
   else if(t=='mini'){g.beginPath();for(let i=0;i<10;i++){const r=i%2?5.5:13,a=-Math.PI/2+i*Math.PI/5;g.lineTo(r*Math.cos(a),r*Math.sin(a));}g.closePath();halo(4);g.fillStyle=c;g.fill();g.lineWidth=1.3;g.strokeStyle='#064b5c';g.stroke();}
+  else if(t=='clou'){g.beginPath();g.moveTo(0,-2);g.lineTo(0,11);g.strokeStyle='#fff';g.lineWidth=6;g.stroke();g.strokeStyle=c;g.lineWidth=3;g.stroke();g.beginPath();g.arc(0,-5,7,0,7);halo(4);g.fillStyle=c;g.fill();}
   else if(t=='repere'){g.beginPath();g.moveTo(0,-11);g.lineTo(11,0);g.lineTo(0,11);g.lineTo(-11,0);g.closePath();halo(5);g.fillStyle=c;g.fill();g.beginPath();g.arc(0,0,3.2,0,7);g.fillStyle='#fff';g.fill();}
   else{g.beginPath();g.arc(0,0,6,0,7);halo(4);g.fillStyle=c;g.fill();}
   g.restore();}
@@ -442,7 +477,7 @@ function newPoint(r){
   return {id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),matricule:r.m,numeroNDA:'',type:t,reseau:T.res,statut:'VV',
     revision:'0',date:today(),chainage:chainage(r.m),
     n:parseFloat(r.n),e:parseFloat(r.e),z:r.z===''||r.z==null?'':parseFloat(r.z),dec:Math.max(3,decs(r.n),decs(r.e)),decz:Math.max(3,decs(r.z)),
-    verif:(r.warn||[]).join('; '),etat:'bonne',etat_date:'',etat_par:'',etat_note:'',historique_etat:[],fournisseur:'',refFournie:'',codeSource:r.code||'',methodePlani:r.mp||'',methodeAlti:r.ma||'',systemeSource:'',validation:r.valid||'',pointHaut:/toit|haut|roof/i.test(r.d||''),acces:/toit/i.test(r.d||'')?'Toiture':'',prisme:{type:T.prisme[0],constLeica:T.prisme[1],constAbs:T.prisme[2]},refPlani:T.rp,refAlti:T.ra,localisation:'',note:'',description:r.d||'',photos:[],photoMain:0,mapCache:null};
+    verif:(r.warn||[]).join('; '),etat:'bonne',etat_date:'',etat_par:'',etat_note:'',historique_etat:[],fournisseur:'',refFournie:'',codeSource:r.code||'',methodePlani:r.mp||'',methodeAlti:r.ma||'',systemeSource:'',validation:r.valid||'',pointHaut:/toit|haut|roof/i.test(r.d||''),acces:'',milieu:'surface',non_visible:false,visibilite_note:'',acces_requis:ACCES_DEF(t),prisme:{type:T.prisme[0],constLeica:T.prisme[1],constAbs:T.prisme[2]},refPlani:T.rp,refAlti:T.ra,localisation:'',note:'',description:r.d||'',photos:[],photoMain:0,mapCache:null};
 }
 $('iCls').onchange=()=>{$('iFour').disabled=$('iCls').value!='fourni';};
 $('fPts').onchange=async e=>{const f=e.target.files[0];if(!f)return;
@@ -513,8 +548,9 @@ function importText(txt,srcName){
       if(!C.site&&meta.projet)C.site=[meta.projet,meta.projet2].filter(Boolean).join(' — ');contratToUI();}
     else if(meta.proj&&PROJ[meta.proj]&&meta.proj!==C.proj&&window.confirm(`Le tableau est en ${PROJ[meta.proj].lab}, le contrat en ${PROJ[C.proj||'MTM8'].lab}.\nPlacer la carte selon ${PROJ[meta.proj].lab} ?`)){C.proj=meta.proj;contratToUI();}
   }
-  let add=0,upd=0,niv=0;
+  let add=0,upd=0,niv=0;const prop=[];
   for(const r of pts){const p=newPoint(r);if(p.type=='nivellement'){niv++;continue;}
+    const gm=guessMilieu(r.d);if(gm.milieu||gm.non_visible)prop.push({m:p.matricule,g:gm});
     if(asF){p.reseau='fourni';p.fournisseur=four;}
     if(meta){p.systemeSource=sysTxt;const leg=meta.legend||{};
       if(p.methodePlani&&leg[p.methodePlani])p.methodePlani+=' — '+leg[p.methodePlani];
@@ -529,6 +565,10 @@ function importText(txt,srcName){
   $('mPts').className='msg '+(wl.length||skipped?'err':'ok');
   $('mPts').innerHTML=esc(`${srcName} : ${add} point(s) ajouté(s), ${upd} mis à jour`+(meta?` (tableau de stations${sysTxt?' — '+sysTxt:''})`:'')+(niv?`, ${niv} bille(s) de nivellement ignorée(s)`:'')+(skipped?`, ${skipped} ligne(s) non reconnue(s) (${bad.join(', ')})`:'')+'.')
     +(wl.length?`<br><b>À vérifier (corrigé automatiquement) :</b><br>`+wl.map(r=>`${esc(r.m)} — ${esc(r.warn.join('; '))}`).join('<br>'):'');
+  if(prop.length){const lab=x=>[x.g.milieu?MILIEUX[x.g.milieu]:'',x.g.non_visible?'non visible':''].filter(Boolean).join(', ');
+    const q=`Milieu ou visibilité déduits de la description pour ${prop.length} point(s) :\n`+prop.slice(0,20).map(x=>`• ${x.m} → ${lab(x)}`).join('\n')+(prop.length>20?`\n… et ${prop.length-20} autre(s)`:'')+`\n\nAppliquer ces propositions ? (Annuler = laisser « En surface », modifiable ensuite)`;
+    if(window.confirm(q))for(const x of prop){const p=S.points.find(y=>y.matricule.toUpperCase()==x.m.toUpperCase());if(!p)continue;
+      if(x.g.milieu){p.milieu=x.g.milieu;if(x.g.milieu=='toiture')p.pointHaut=true;}if(x.g.non_visible)p.non_visible=true;p.mapCache=null;}}
   dirty=true;renderTable();drawMap(true);}
 
 /* ---------- Photos ---------- */
@@ -546,8 +586,8 @@ async function fileToDataURL(f,max=1600,mime='image/jpeg'){
 $('fPh').onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;busy(true,'Conversion des photos…');
   let ok=0,miss=[];
   for(const [i,f] of fs.entries()){busyTxt(`Photo ${i+1} / ${fs.length}…`);
-    const stem=f.name.replace(/\.[^.]+$/,'').replace(/[_ -]\d+$/,'');
-    const p=S.points.find(x=>x.matricule.toUpperCase()==stem.toUpperCase());
+    const base=f.name.replace(/\.[^.]+$/,'').trim().toUpperCase(),stem=base.replace(/[_ -]\d+$/,'');
+    const p=S.points.find(x=>x.matricule.toUpperCase()==base)||S.points.find(x=>x.matricule.toUpperCase()==stem);
     if(!p){miss.push(f.name);continue;}
     try{p.photos.push(await fileToDataURL(f));ok++;}catch(err){miss.push(f.name+' ('+err.message+')');}}
   busy(false);$('mPh').className='msg '+(miss.length?'err':'ok');
@@ -562,7 +602,7 @@ function renderTable(){
   $('tb').innerHTML=S.points.filter(p=>!q||p.matricule.toUpperCase().includes(q)).map(p=>`<tr data-id="${p.id}" class="${cur&&cur.id==p.id?'on':''}">
     <td><input type="checkbox" class="ck" ${sel.has(p.id)?'checked':''}></td>
     <td><b>${esc(p.matricule)}</b>${sigOf(p.id).length?` <span class="pill e-av" title="Signalement(s) du terrain à traiter">⚑ ${sigOf(p.id).length}</span>`:''}${p.verif?` <span class="pill warn" title="${esc(p.verif)}">à vérifier</span>`:''}${p.numeroNDA?`<br><small style="color:var(--mut)">${esc(p.numeroNDA)}</small>`:''}</td>
-    <td>${symSVG(p.type)} ${(TYPES[p.type]||TYPES.autre).lab}${p.pointHaut?` <span title="Point haut – accès difficile${p.acces?' : '+esc(p.acces):''}">${hautSVG(15)}</span>`:''}</td>
+    <td>${symSVG(p.type)} ${(TYPES[p.type]||TYPES.autre).lab}${p.pointHaut?` <span title="Point haut${p.acces?' : '+esc(p.acces):''}">${hautSVG(15)}</span>`:''}${MIL_COL[p.milieu]?` <span class="pill" style="background:${MIL_COL[p.milieu]};color:#fff" title="${esc(p.visibilite_note||'')}">${p.milieu=='souterrain'?'souterraine':'intérieur'}</span>`:''}${p.non_visible?` <span class="pill" style="border:1.5px dashed #333" title="${esc(p.visibilite_note||'')}">non visible</span>`:''}</td>
     <td><span class="pill ${(CLASSES[p.reseau]||CLASSES.secondaire).pill}" title="${p.reseau=='fourni'&&p.fournisseur?'Fourni par '+esc(p.fournisseur):''}">${p.reseau=='fourni'?'fourni'+(p.fournisseur?' · '+esc(p.fournisseur):''):p.reseau}</span></td>
     <td style="text-align:right">${fN(p)}</td><td style="text-align:right">${fE(p)}</td><td style="text-align:right">${fZ(p)}</td>
     <td><span class="pill e-${etatCls(p.etat)}" title="${esc([p.etat_date,p.etat_par,p.etat_note].filter(Boolean).join(' · '))}">${esc((ETATS[p.etat]||'Bonne').replace(' (signalée)',''))}</span></td>
@@ -572,6 +612,18 @@ function renderTable(){
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 $('tb').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const id=tr.dataset.id;
   if(e.target.classList.contains('ck')){e.target.checked?sel.add(id):sel.delete(id);return;}openEditor(id);});
+$('bulk').onchange=()=>{const v=$('bulk').value;$('bulk').value='';if(!v)return;
+  const L=S.points.filter(p=>sel.has(p.id));if(!L.length)return alertMsg('Aucun point coché.');
+  const [k,x]=v.split(':');let n=0,lab='';
+  if(k=='cst'){const L2=L.filter(p=>{const T=TYPES[p.type];return T&&(T.prisme[1]||T.prisme[2]);});
+    if(!L2.length)return alertMsg('Aucun point coché n\'a un type avec des constantes par défaut.');
+    const det=[...new Set(L2.map(p=>p.type))].map(t=>`• ${TYPES[t].lab} : Leica ${TYPES[t].prisme[1]} mm, absolue ${TYPES[t].prisme[2]} mm`).join('\n');
+    if(!window.confirm(`Remplacer les constantes de prisme de ${L2.length} point(s) par celles de leur type ?\n${det}`))return;
+    for(const p of L2){const T=TYPES[p.type];p.prisme=Object.assign({},p.prisme,{type:p.prisme.type||T.prisme[0],constLeica:T.prisme[1],constAbs:T.prisme[2]});n++;}lab='constantes de prisme';}
+  else{if(!window.confirm(`Appliquer « ${$('bulk').querySelector(`option[value="${v}"]`)?.textContent||v} » à ${L.length} point(s) coché(s) ?`))return;
+    for(const p of L){if(k=='mil'){p.milieu=x;if(x=='toiture')p.pointHaut=true;}else if(k=='nv')p.non_visible=x=='1';else if(k=='ar')p.acces_requis=x=='1';p.mapCache=null;n++;}
+    lab=k=='mil'?'milieu : '+MILIEUX[x]:k=='nv'?(x=='1'?'non visible':'visible'):(x=='1'?'accès requis':'visé seulement');}
+  dirty=true;showMsg('ok',`${n} point(s) modifié(s) — ${lab}. Pensez à enregistrer et à régénérer les fiches concernées.`);renderTable();drawMap();if(cur)openEditor(cur.id);};
 $('chkAll').onchange=e=>{sel.clear();if(e.target.checked)S.points.forEach(p=>sel.add(p.id));renderTable();};
 $('qMat').oninput=()=>{renderTable();const q=$('qMat').value.trim().toUpperCase();const p=S.points.find(x=>x.matricule.toUpperCase()==q);if(p&&map){map.setView(toLL(p.n,p.e),19);}};
 
@@ -583,25 +635,34 @@ function drawMap(fit){
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© contributeurs OpenStreetMap'}).addTo(map);layer=L.layerGroup().addTo(map);}
   layer.clearLayers();const b=[];
   for(const p of S.points){if(isNaN(p.n)||isNaN(p.e))continue;const ll=toLL(p.n,p.e);b.push(ll);
-    const mk=L.marker(ll,{icon:L.divIcon({className:'',html:`<span style="position:relative;display:inline-block;${etatCls(p.etat)=='hs'?'opacity:.4;filter:grayscale(1)':''}">${symSVG(p.type,cur&&cur.id==p.id?28:20)}${p.pointHaut?`<span style="position:absolute;left:12px;top:-10px">${hautSVG(14)}</span>`:''}</span>`,iconSize:[20,20],iconAnchor:[10,10]})}).addTo(layer);
+    const mk=L.marker(ll,{icon:L.divIcon({className:'',html:`<span style="position:relative;display:inline-block;line-height:0;${ringCss(p)}${etatCls(p.etat)=='hs'?'opacity:.4;filter:grayscale(1)':''}">${symSVG(p.type,cur&&cur.id==p.id?28:20)}${p.pointHaut?`<span style="position:absolute;left:12px;top:-10px">${hautSVG(14)}</span>`:''}</span>`,iconSize:[20,20],iconAnchor:[10,10]})}).addTo(layer);
     mk.bindTooltip(esc(p.matricule),{permanent:true,direction:'right',offset:[8,0],className:'lbl-pt'});
     mk.on('click',()=>openEditor(p.id));}
   if(fit&&b.length)map.fitBounds(b,{padding:[30,30],maxZoom:19});
 }
 function legendHTML(cls){const used=[...new Set(S.points.map(p=>p.type))];const ks=Object.keys(TYPES).filter(k=>used.includes(k));
-  return ks.map(k=>`<span>${symSVG(k,12)}${TYPES[k].lab}</span>`).join('')+(S.points.some(p=>p.pointHaut)?`<span>${hautSVG(12)}Point haut (accès difficile)</span>`:'');}
+  return ks.map(k=>`<span>${symSVG(k,12)}${TYPES[k].lab}</span>`).join('')+(S.points.some(p=>p.pointHaut)?`<span>${hautSVG(12)}Point haut</span>`:'')+legMilieu(12);}
+function legMilieu(sz,all){const L=[];if(all||S.points.some(p=>p.milieu=='souterrain'))L.push(`<span>${ringSVG('souterrain',sz)}Souterraine</span>`);
+  if(all||S.points.some(p=>p.milieu=='interieur'))L.push(`<span>${ringSVG('interieur',sz)}Intérieur</span>`);if(all||S.points.some(p=>p.non_visible))L.push(`<span>${ringSVG('nonvis',sz)}Non visible</span>`);return L.join('');}
 
 /* ---------- Éditeur ---------- */
 function showCoords(){if(!cur)return;$('eN').value=fN(cur);$('eE').value=fE(cur);$('eZ').value=fZ(cur);const d=CLASSES[cur.reseau]&&CLASSES[cur.reseau].dec;
   $('eDecInfo').textContent=d!=null?`— arrondi à ${d} décimales (${CLASSES[cur.reseau].lab.toLowerCase()})`:'— tel que reçu';}
 Object.entries(ETATS).forEach(([k,v])=>$('eEtat').add(new Option(v,k)));
-const EF=[['eMat','matricule'],['eNda','numeroNDA'],['eType','type'],['eRes','reseau'],['eEtatDate','etat_date'],['eEtatPar','etat_par'],['eEtatNote','etat_note'],['eFour','fournisseur'],['eFref','refFournie'],['eSys','systemeSource'],['eCode','codeSource'],['eMp','methodePlani'],['eMa','methodeAlti'],['eVal','validation'],['eStat','statut'],['eRev','revision'],['eDate','date'],['eCh','chainage'],['eLoc','localisation'],['eAcc','acces'],['eNote','note'],['eRp','refPlani'],['eRa','refAlti'],['eDesc','description']];
+const EF=[['eMat','matricule'],['eNda','numeroNDA'],['eType','type'],['eRes','reseau'],['eEtatDate','etat_date'],['eEtatPar','etat_par'],['eEtatNote','etat_note'],['eFour','fournisseur'],['eFref','refFournie'],['eSys','systemeSource'],['eCode','codeSource'],['eMp','methodePlani'],['eMa','methodeAlti'],['eVal','validation'],['eStat','statut'],['eRev','revision'],['eDate','date'],['eCh','chainage'],['eLoc','localisation'],['eAcc','acces'],['eVisN','visibilite_note'],['eNote','note'],['eRp','refPlani'],['eRa','refAlti'],['eDesc','description']];
 Object.entries(TYPES).forEach(([k,v])=>$('eType').add(new Option(v.lab,k)));
-$('eHautIco').innerHTML=hautSVG(16);
+$('eHautIco').innerHTML=hautSVG(16);$('eNvIco').innerHTML=ringSVG('nonvis',16);
+function accUI(){if(!cur)return;$('eMil').value=cur.milieu||'surface';$('eAr').value=cur.acces_requis===false?'0':'1';$('eNv').checked=!!cur.non_visible;
+  $('eGnss').textContent=noGnss(cur)?'Station souterraine ou intérieure : non utilisable au GNSS — la fiche indiquera « station totale seulement ».':'';}
+function accChanged(){S.points.forEach(p=>p.mapCache=null);dirty=true;accUI();renderTable();drawMap();}
+$('eMil').onchange=()=>{if(!cur)return;cur.milieu=$('eMil').value;
+  if(cur.milieu=='toiture'&&!cur.pointHaut){cur.pointHaut=true;$('eHaut').checked=true;showMsg('ok',`${cur.matricule} : « Point haut » coché (toiture). Décochez-le au besoin.`);}accChanged();};
+$('eAr').onchange=()=>{if(!cur)return;cur.acces_requis=$('eAr').value=='1';dirty=true;};
+$('eNv').onchange=()=>{if(!cur)return;cur.non_visible=$('eNv').checked;accChanged();};
 function openEditor(id){cur=S.points.find(p=>p.id==id);if(!cur)return;
   EF.forEach(([i,k])=>$(i).value=cur[k]??'');
   showCoords();$('fourBox').style.display=cur.reseau=='fourni'?'':'none';
-  $('eHaut').checked=!!cur.pointHaut;$('eEtat').value=cur.etat||'bonne';histUI();
+  $('eHaut').checked=!!cur.pointHaut;$('eEtat').value=cur.etat||'bonne';histUI();accUI();
   $('ePt').value=cur.prisme.type;$('ePl').value=cur.prisme.constLeica;$('ePa').value=cur.prisme.constAbs;
   $('eTitle').textContent=cur.matricule+(S.contrat.numero?' · '+S.contrat.numero:'');
   $('eVerif').textContent=cur.verif?'À vérifier : '+cur.verif+' (modifier une coordonnée efface l\'avertissement)':'';renderPhotos();renderSig();$('drw').classList.add('open');renderTable();drawMap();}
@@ -609,7 +670,7 @@ EF.forEach(([i,k])=>$(i).addEventListener('input',()=>{if(!cur)return;cur[k]=$(i
   if(k=='reseau'){showCoords();$('fourBox').style.display=cur.reseau=='fourni'?'':'none';}
   if(k=='type'){const T=TYPES[cur.type];if(cur.reseau!='fourni'){cur.reseau=T.res;$('eRes').value=T.res;}showCoords();
     cur.prisme={type:T.prisme[0],constLeica:T.prisme[1],constAbs:T.prisme[2]};$('ePt').value=T.prisme[0];$('ePl').value=T.prisme[1];$('ePa').value=T.prisme[2];
-    cur.refPlani=T.rp;cur.refAlti=T.ra;$('eRp').value=T.rp;$('eRa').value=T.ra;cur.mapCache=null;drawMap();}
+    cur.refPlani=T.rp;cur.refAlti=T.ra;$('eRp').value=T.rp;$('eRa').value=T.ra;cur.acces_requis=ACCES_DEF(cur.type);accUI();cur.mapCache=null;drawMap();}
   if(k=='matricule'){cur.mapCache=null;S.points.forEach(p=>p.mapCache=null);drawMap();}
   renderTable();}));
 [['eN','n','dec'],['eE','e','dec'],['eZ','z','decz']].forEach(([i,k,d])=>$(i).addEventListener('change',()=>{const v=$(i).value.replace(',','.');cur[k]=v===''?'':parseFloat(v);cur[d]=Math.max(3,decs(v));cur.verif='';$('eVerif').textContent='';S.points.forEach(p=>p.mapCache=null);dirty=true;renderTable();drawMap();}));
@@ -631,7 +692,10 @@ $('ePhotos').onclick=e=>{const x=e.target.dataset.x,m=e.target.dataset.m;
 $('ePh').onchange=async e=>{busy(true,'Conversion des photos…');try{for(const f of e.target.files)cur.photos.push(await fileToDataURL(f));}catch(err){alertMsg(err.message);}busy(false);dirty=true;renderPhotos();renderTable();e.target.value='';};
 $('ePrev').onclick=()=>preview([cur]);
 
-/* ---------- Carte statique pour la fiche (tuiles OSM dessinées sur un canvas) ---------- */
+/* ---------- Carte statique pour la fiche (tuiles OSM dessinées sur un canvas) ----------
+   Fond PLAN imposé pour les fiches (décision 2026-12-07) : ne jamais remplacer par l'imagerie satellite,
+   même si un choix de fond est ajouté un jour à l'écran. */
+const FOND_FICHE='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const loadImg=u=>new Promise((res,rej)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=rej;i.src=u;});
 const tileCache=new Map();
 function tile(u){if(!tileCache.has(u))tileCache.set(u,loadImg(u).catch(()=>null));return tileCache.get(u);}
@@ -643,12 +707,12 @@ async function staticMap(p,W=1400,H=600){
   g.fillStyle='#eceae4';g.fillRect(0,0,W,H);let fails=0;
   const jobs=[];
   for(let tx=Math.floor(x0/T);tx<=Math.floor((x0+W)/T);tx++)for(let ty=Math.floor(y0/T);ty<=Math.floor((y0+H)/T);ty++)
-    jobs.push(tile(`https://tile.openstreetmap.org/${Z}/${tx}/${ty}.png`).then(i=>{if(i)g.drawImage(i,tx*T-x0,ty*T-y0,T,T);else fails++;}));
+    jobs.push(tile(FOND_FICHE.replace('{z}',Z).replace('{x}',tx).replace('{y}',ty)).then(i=>{if(i)g.drawImage(i,tx*T-x0,ty*T-y0,T,T);else fails++;}));
   await Promise.all(jobs);
   if(fails&&fails==jobs.length){g.fillStyle='#888';g.font='22px Barlow, Arial';g.textAlign='center';g.fillText('Fond de carte indisponible (hors ligne)',W/2,40);g.textAlign='left';}
   const pts=S.points.filter(q=>!isNaN(q.n)).map(q=>{const [la,lo]=toLL(q.n,q.e);const [x,y]=px(la,lo);return {q,x:x-x0,y:y-y0,tg:q.id==p.id};}).filter(o=>o.x>-20&&o.x<W+20&&o.y>-20&&o.y<H+20);
   pts.sort((a,b)=>a.tg-b.tg);
-  for(const o of pts){const sc=o.tg?1.6:1;g.globalAlpha=etatCls(o.q.etat)=='hs'?.45:1;symCanvas(g,o.q.type,o.x,o.y,sc);g.globalAlpha=1;if(o.q.pointHaut)hautCanvas(g,o.x+15*sc,o.y-15*sc,sc);}
+  for(const o of pts){const sc=o.tg?1.6:1;g.globalAlpha=etatCls(o.q.etat)=='hs'?.45:1;ringCanvas(g,o.q,o.x,o.y,sc);symCanvas(g,o.q.type,o.x,o.y,sc);g.globalAlpha=1;if(o.q.pointHaut)hautCanvas(g,o.x+15*sc,o.y-15*sc,sc);}
   const t=pts.find(o=>o.tg);g.strokeStyle='#d62020';g.lineWidth=3;g.beginPath();g.arc(t.x,t.y,30,0,7);g.stroke();
   const boxes=pts.map(o=>({x:o.x-14,y:o.y-14,w:28,h:28}));const ov=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
   for(const o of [...pts].sort((a,b)=>b.tg-a.tg)){const fs=o.tg?32:22;g.font=`${o.tg?'700 ':'600 '}${fs}px Barlow, Arial`;const w=g.measureText(o.q.matricule).width,h=fs;const d=o.tg?36:16;
@@ -664,6 +728,10 @@ async function staticMap(p,W=1400,H=600){
 }
 
 /* ---------- Fiche ---------- */
+function banMilieu(p){const t=[];if(p.milieu=='souterrain')t.push('Station souterraine');else if(p.milieu=='interieur')t.push('Station à l\'intérieur d\'un bâtiment');
+  if(p.non_visible)t.push('Non visible / masquée');if(!t.length)return '';
+  const cls=p.milieu=='souterrain'?'sout':p.milieu=='interieur'?'inte':'nvis';
+  return `<div class="ban ${cls}">${esc(t.join(' · '))}${p.visibilite_note?' — '+esc(p.visibilite_note):''}${noGnss(p)?' · station totale seulement':''}</div>`;}
 function ficheHTML(p,map,i,tot){
   const C=S.contrat,T=TYPES[p.type]||TYPES.autre,four=p.reseau=='fourni',sec=p.reseau!='primaire';
   const sous=four?`Point fourni au contrat${p.fournisseur?' — '+esc(p.fournisseur):''}`:`Réseau de contrôle ${sec?'secondaire':'primaire'}${C.site?' — '+esc(C.site):''}`;
@@ -678,7 +746,7 @@ function ficheHTML(p,map,i,tot){
     <td class="t" rowspan="2"><b>${sec?'Emplacement du point':'Emplacement final du monument'}</b><span>${sous}</span></td>
     <td class="num"><small>${sec?'N° de point':'N° de monument'}</small><b>${esc(p.matricule)}</b></td></tr>
     <tr><td class="num" style="font-size:9.5px">${p.numeroNDA?'N° NDA : '+esc(p.numeroNDA):'&nbsp;'}</td></tr></table>
-  ${etatCls(p.etat)=='hs'?`<div class="ban hs">Station ${esc((ETATS[p.etat]||'').toLowerCase())} — ne plus utiliser${p.etat_date?' · constaté le '+esc(p.etat_date):''}</div>`:etatCls(p.etat)=='av'?`<div class="ban av">Station ${esc((ETATS[p.etat]||'').toLowerCase())} — vérifier avant usage</div>`:''}
+  ${etatCls(p.etat)=='hs'?`<div class="ban hs">Station ${esc((ETATS[p.etat]||'').toLowerCase())} — ne plus utiliser${p.etat_date?' · constaté le '+esc(p.etat_date):''}</div>`:etatCls(p.etat)=='av'?`<div class="ban av">Station ${esc((ETATS[p.etat]||'').toLowerCase())} — vérifier avant usage</div>`:''}${banMilieu(p)}
   <table class="meta"><tr><td class="k">Contrat</td><td>${esc(C.numero)}</td><td class="k">Client</td><td>${esc(C.client)}</td><td class="k">Segment</td><td>${esc(C.segment)}</td>
     <td class="rev">Révision ${esc(p.revision)}</td><td class="k">Date</td><td>${esc(p.date)}</td></tr></table>
   <div class="mapbox">${map?`<img src="${map}">`:'<div style="height:200px"></div>'}
@@ -688,7 +756,7 @@ function ficheHTML(p,map,i,tot){
     <tr class="sec"><td colspan="2">Système de référence</td></tr>
     ${kv('Données planimétriques',C.plani)}${kv('Facteur d\'échelle combiné',C.facteur)}${kv('Données altimétriques',C.alti)}${kv('Géoïde',C.geoide)}
     <tr class="sec"><td colspan="2">${sec?'Point':'Monument'}</td></tr>
-    ${kv(sec?'Type de point':'Type de monument',T.lab)}${kv('État de la station',(ETATS[p.etat]||'Bonne')+(p.etat!='bonne'&&p.etat_date?' — '+p.etat_date+(p.etat_par?' ('+p.etat_par+')':''):''))}${p.etat_note?kvl('Note sur l\'état',p.etat_note):''}${kv('Accès',p.pointHaut?'Point haut'+(p.acces?' — '+p.acces:' — accès difficile'):(p.acces||'Au sol'))}${kv('Localisation',p.localisation)}${four&&!p.chainage?'':kv('Chaînage',p.chainage)}
+    ${kv(sec?'Type de point':'Type de monument',T.lab)}${kv('État de la station',(ETATS[p.etat]||'Bonne')+(p.etat!='bonne'&&p.etat_date?' — '+p.etat_date+(p.etat_par?' ('+p.etat_par+')':''):''))}${p.etat_note?kvl('Note sur l\'état',p.etat_note):''}${kv('Milieu',[MILIEUX[p.milieu]||'En surface',p.pointHaut?'point haut':'',p.non_visible?'non visible / masquée':'',noGnss(p)?'station totale seulement (pas de GNSS)':''].filter(Boolean).join(' · '))}${kv('Accès',(p.acces_requis?'Accès requis':'Visé seulement')+(p.acces?' — '+p.acces:''))}${p.visibilite_note?kvl('Repérage',p.visibilite_note):''}${p.localisation?kv('Localisation',p.localisation):''}${p.chainage?kv('Chaînage',p.chainage):''}
     ${(p.prisme.type||p.prisme.constLeica||p.prisme.constAbs||!four)?`<tr class="sec"><td colspan="2">Prisme</td></tr>`+kv('Type',p.prisme.type)+kv('Constante (Leica)',p.prisme.constLeica)+kv('Constante (absolue)',p.prisme.constAbs):''}
 
     <tr class="sec"><td colspan="2">Coordonnées</td></tr>
@@ -719,13 +787,41 @@ $('bCsv').onclick=()=>{const L=S.points.filter(p=>sel.has(p.id));if(!L.length)re
 /* ---------- Projet : enregistrer / ouvrir ---------- */
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
 const DEF_CONTRAT=JSON.parse(JSON.stringify(S.contrat));
-function projJSON(){const o=JSON.parse(JSON.stringify(S,(k,v)=>k=='mapCache'?undefined:v));o.enregistre=new Date().toISOString();return new Blob([JSON.stringify(o)],{type:'application/json'});}
+/* ext = photos gardées à part dans FICHES_SIGNALETIQUES\PHOTOS\ (v0.9) : le .json ne garde que leurs noms (photosFichiers).
+   Sans dossier de contrat (téléchargement), les photos restent intégrées au .json comme avant. */
+function projJSON(ext){const o=JSON.parse(JSON.stringify(S,(k,v)=>k=='mapCache'||k[0]=='_'?undefined:(ext&&k=='photos'&&Array.isArray(v))?[]:v));
+  o.enregistre=new Date().toISOString();o.version_app=APP_VERSION;if(ext)o.photos_externes='FICHES_SIGNALETIQUES/PHOTOS';return new Blob([JSON.stringify(o)],{type:'application/json'});}
+const PHW=new Map();   // nom de fichier → photo déjà écrite / lue (évite de réécrire les photos inchangées)
+function dataURLBlob(u){const i=u.indexOf(',');const bin=atob(u.slice(i+1));const a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);
+  return new Blob([a],{type:(/^data:([^;,]+)/.exec(u)||[])[1]||'image/jpeg'});}
+const blobDataURL=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b);});
+async function savePhotos(){let n=0,pd=null;
+  for(const p of S.points){const names=[];
+    for(const [i,u] of (p.photos||[]).entries()){const nm=`${safe(p.matricule)}_${i+1}.jpg`;names.push(nm);
+      if(PHW.get(nm)!==u){if(!pd)pd=await FDIR.getDirectoryHandle('PHOTOS',{create:true});busyTxt(`Photo ${nm}…`);await writeFile(pd,nm,dataURLBlob(u));PHW.set(nm,u);n++;}}
+    p.photosFichiers=names.concat((p._phManq||[]).filter(x=>!names.includes(x)));}
+  return n;}
+async function loadPhotos(){const res={ok:0,manq:[]};if(!FDIR)return res;
+  const L=S.points.filter(p=>!(p.photos||[]).length&&(p.photosFichiers||[]).length);if(!L.length)return res;
+  let pd=null;try{pd=await FDIR.getDirectoryHandle('PHOTOS');}catch(e){}
+  busy(true,'Lecture des photos…');
+  try{for(const [j,p] of L.entries()){busyTxt(`Photos ${j+1} / ${L.length} — ${p.matricule}…`);p.photos=[];p._phManq=[];
+    for(const nm of p.photosFichiers){try{const u=await blobDataURL(await (await pd.getFileHandle(nm)).getFile());p.photos.push(u);PHW.set(nm,u);res.ok++;}
+      catch(e){p._phManq.push(nm);res.manq.push(nm);}}
+    if(p.photoMain>=p.photos.length)p.photoMain=0;}}
+  finally{busy(false);}
+  renderTable();return res;}
+const phMsg=r=>r.manq.length?` · ${r.manq.length} photo(s) introuvable(s) dans FICHES_SIGNALETIQUES\\PHOTOS : ${r.manq.slice(0,6).join(', ')}${r.manq.length>6?'…':''}`:'';
 const jsonName=num=>`FICHES_${(num||'CONTRAT').toUpperCase().replace(/[^A-Z0-9-]/g,'_')}_RESEAU.json`;
-function loadProject(o){SIG=[];if(!o.points||!o.contrat)throw new Error('Ce fichier n\'est pas un projet de fiches.');
-  S={schema:o.schema||S.schema,contrat:Object.assign({},DEF_CONTRAT,o.contrat),points:o.points};S.points.forEach(p=>{p.mapCache=null;if(!p.etat){p.etat='bonne';p.etat_date=p.etat_date||'';p.etat_par=p.etat_par||'';p.etat_note=p.etat_note||'';}if(!Array.isArray(p.historique_etat))p.historique_etat=[];if(p.prisme&&p.prisme.type=='Bille-prisme')p.prisme.type='Ball prism';if(p.refPlani=='Centre de la bille')p.refPlani='Centre du prisme';if(p.refAlti=='Centre de la bille')p.refAlti='Centre du prisme';if(p.pointHaut===undefined){p.pointHaut=/toit|haut|roof/i.test(p.description||'');p.acces=p.acces||(/toit/i.test(p.description||'')?'Toiture':'');}});
+function loadProject(o){SIG=[];PHW.clear();if(!o.points||!o.contrat)throw new Error('Ce fichier n\'est pas un projet de fiches.');
+  S={schema:o.schema||S.schema,contrat:Object.assign({},DEF_CONTRAT,o.contrat),points:o.points};S.points.forEach(p=>{p.mapCache=null;if(!p.etat){p.etat='bonne';p.etat_date=p.etat_date||'';p.etat_par=p.etat_par||'';p.etat_note=p.etat_note||'';}if(!Array.isArray(p.historique_etat))p.historique_etat=[];if(p.prisme&&p.prisme.type=='Bille-prisme')p.prisme.type='Ball prism';if(p.refPlani=='Centre de la bille')p.refPlani='Centre du prisme';if(p.refAlti=='Centre de la bille')p.refAlti='Centre du prisme';if(p.pointHaut===undefined){p.pointHaut=/toit|haut|roof/i.test(p.description||'');p.acces=p.acces||(/toit/i.test(p.description||'')?'Toiture':'');}initAcces(p);if(!Array.isArray(p.photos))p.photos=[];});
   sel.clear();S.points.forEach(p=>sel.add(p.id));cur=null;$('drw').classList.remove('open');contratToUI();renderTable();drawMap(true);dirty=false;}
 $('bOpen').onclick=()=>$('fOpen').click();
-$('fOpen').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{loadProject(JSON.parse(await f.text()));}catch(err){alertMsg(err.message);}e.target.value='';};
+$('fOpen').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{loadProject(JSON.parse(await f.text()));
+    const ext=S.points.filter(p=>!(p.photos||[]).length&&(p.photosFichiers||[]).length).length;
+    if(ext){if(FDIR&&(S.contrat.numero||'').toUpperCase()==contratNum()){const r=await loadPhotos();showMsg(r.manq.length?'err':'ok',`${r.ok} photo(s) lue(s) dans le dossier du contrat.`+phMsg(r));}
+      else showMsg('err',`${ext} point(s) ont leurs photos dans FICHES_SIGNALETIQUES\\PHOTOS du contrat : utilisez « Ouvrir le dossier du contrat » pour les voir.`);}}
+  catch(err){alertMsg(err.message);}e.target.value='';};
 
 /* ---------- Dossier du contrat (Chrome / Edge) ---------- */
 let DIR=null,FDIR=null;const STATIONS=['02_IMPLANTATION','01_STATIONS'];
@@ -758,7 +854,7 @@ $('bDir').onclick=async()=>{
   if(dirty&&S.points.length&&(S.contrat.numero||'').toUpperCase()!=num&&!window.confirm(`Le projet en cours (${S.contrat.numero||'sans numéro'}) a des modifications non enregistrées. Ouvrir quand même le contrat ${num} ?`))return;
   const fd=await st.getDirectoryHandle('FICHES_SIGNALETIQUES',{create:true});
   DIR=root;FDIR=fd;
-  if(await exists(fd,jsonName(num))){loadProject(JSON.parse(await (await (await fd.getFileHandle(jsonName(num))).getFile()).text()));showMsg('ok',`Projet ${jsonName(num)} ouvert depuis le contrat.`);}
+  if(await exists(fd,jsonName(num))){loadProject(JSON.parse(await (await (await fd.getFileHandle(jsonName(num))).getFile()).text()));DIR=root;FDIR=fd;const r=await loadPhotos();showMsg(r.manq.length?'err':'ok',`Projet ${jsonName(num)} ouvert depuis le contrat (${S.points.length} point(s)${r.ok?`, ${r.ok} photo(s)`:''}).`+phMsg(r));}
   else{ if(S.points.length&&(S.contrat.numero||'').toUpperCase()==num){showMsg('ok',`Aucun projet dans le contrat : le projet en cours y sera enregistré.`);}
     else{loadProject({contrat:Object.assign({},DEF_CONTRAT,{numero:num}),points:[]});showMsg('ok',`Nouveau projet de fiches pour ${num}. Importez les points (étape 2).`);} }
   S.contrat.numero=num;contratToUI();updDir();await readSignalements();};
@@ -780,6 +876,7 @@ async function buildIndex(num){
       id:p.id,matricule:p.matricule,numeroNDA:p.numeroNDA||'',type:p.type,type_lib:(TYPES[p.type]||TYPES.autre).lab,reseau:p.reseau,statut:p.statut||'VV',
       etat:p.etat||'bonne',etat_date:p.etat_date||'',etat_par:p.etat_par||'',etat_note:p.etat_note||'',
       revision:p.revision,date:p.date,description:p.description||'',localisation:p.localisation||'',acces:p.acces||'',pointHaut:!!p.pointHaut,
+      milieu:p.milieu||'surface',non_visible:!!p.non_visible,visibilite_note:p.visibilite_note||'',acces_requis:p.acces_requis!==false,
       fournisseur:p.fournisseur||'',codeSource:p.codeSource||'',systemeSource:p.systemeSource||'',
       n:p.n,e:p.e,z:p.z,proj:S.contrat.proj||'MTM8',fiche}});}
   const xs=feats.map(f=>f.geometry.coordinates[0]),ys=feats.map(f=>f.geometry.coordinates[1]);
@@ -794,14 +891,15 @@ async function publishIndex(num,ask=true){const r=await buildIndex(num);
   if(ask&&r.horsQc.length&&!window.confirm(`${r.horsQc.length} point(s) tombent hors du Québec (projection probablement mauvaise) et ne seront pas publiés :\n${r.horsQc.join(', ')}\n\nPublier quand même les ${r.fc.nb_stations} autres ?`)){r.nonEcrit=true;return r;}
   await writeFile(FDIR,indexName(num),new Blob([JSON.stringify(r.fc,null,1)],{type:'application/geo+json'}));
   return r;}
-function indexMsg(num,r){if(r.nonEcrit)return `base des stations non modifiée (${r.horsQc.length} point(s) hors Québec)`;return `${r.fc.nb_stations} station(s) publiée(s) pour ${num}`+(r.horsQc.length?` · ${r.horsQc.length} hors Québec non publiée(s)`:'')+(r.nonVV?` · ${r.nonVV} fiche(s) VC/VA exclue(s)`:'')+(r.sansPdf.length?` · sans PDF : ${r.sansPdf.join(', ')}`:'');}
+function indexMsg(num,r){if(r.nonEcrit)return `base des stations non modifiée (${r.horsQc.length} point(s) hors Québec)`;return `${r.fc.nb_stations} station(s) publiée(s) pour ${num}`+(r.horsQc.length?` · ${r.horsQc.length} hors Québec non publiée(s)`:'')+(r.nonVV?` · ${r.nonVV} fiche(s) VC/VA exclue(s)`:'')+(r.sansPdf.length?` · ${r.sansPdf.length} sans PDF`+(r.sansPdf.length<=12?` : ${r.sansPdf.join(', ')}`:` (ex. ${r.sansPdf.slice(0,8).join(', ')}…)`):'');}
 let lastIndex=null;
 async function saveProject(){
   if(FDIR){const num=DIR.name.match(/^((AN|MA)-\d{2}-\d{3,4})/i)[1].toUpperCase();
     if((S.contrat.numero||'').toUpperCase()!=num&&!window.confirm(`Le n° de contrat saisi (${S.contrat.numero}) diffère du dossier ouvert (${num}). Enregistrer dans ${num} quand même ?`))return false;
-    await writeFile(FDIR,jsonName(num),projJSON());dirty=false;lastIndex=await publishIndex(num);return `${DIR.name}\\${FOLDER_TXT}\\${jsonName(num)} · `+indexMsg(num,lastIndex);}
+    const nph=await savePhotos();busyTxt('Enregistrement du projet…');
+    await writeFile(FDIR,jsonName(num),projJSON(true));dirty=false;lastIndex=await publishIndex(num);return `${DIR.name}\\${FOLDER_TXT}\\${jsonName(num)}`+(nph?` · ${nph} photo(s) écrite(s) dans PHOTOS`:'')+' · '+indexMsg(num,lastIndex);}
   download(projJSON(),jsonName(S.contrat.numero));dirty=false;return 'Téléchargements';}
-$('bSave').onclick=async()=>{try{const w=await saveProject();if(w)showMsg('ok',`Projet enregistré : ${w}`);}catch(e){alertMsg('Enregistrement impossible : '+e.message);}};
+$('bSave').onclick=async()=>{busy(true,'Enregistrement…');try{const w=await saveProject();busy(false);if(w)showMsg('ok',`Projet enregistré : ${w}`);}catch(e){busy(false);alertMsg('Enregistrement impossible : '+e.message);}};
 
 /* ---------- PDF par point, écrits dans le contrat ---------- */
 const LIBS={h2c:['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','html2canvas'],pdf:['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','jspdf']};
@@ -937,7 +1035,7 @@ function busy(on,t){$('busy').classList.toggle('on',on);if(t)busyTxt(t);}
 function busyTxt(t){$('busyTxt').textContent=t;}
 function alertMsg(t){window.alert(t);}
 contratToUI();renderTable();updDir();
-window.addEventListener('load',()=>{drawMap(true);$('legend').innerHTML=Object.keys(TYPES).map(k=>`<span>${symSVG(k,14)}${TYPES[k].lab}</span>`).join('')+`<span>${hautSVG(14)}Point haut (accès difficile)</span>`;});
+window.addEventListener('load',()=>{drawMap(true);$('legend').innerHTML=Object.keys(TYPES).map(k=>`<span>${symSVG(k,14)}${TYPES[k].lab}</span>`).join('')+`<span>${hautSVG(14)}Point haut</span>`+legMilieu(14,true);});
 </script>
 </body>
 </html>
